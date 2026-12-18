@@ -264,18 +264,37 @@ Resources:
       Handler: handlers.api.handler
       Policies: [!Ref AppPolicy]
       Events:
-        Events:
+        EventsGet:
           Type: HttpApi
-          Properties: { ApiId: !Ref HttpApi, Path: /events, Method: ANY }
-        EventsProxy:
+          Properties: { ApiId: !Ref HttpApi, Path: "/events", Method: GET }
+        EventsPost:
           Type: HttpApi
-          Properties: { ApiId: !Ref HttpApi, Path: "/events/{proxy+}", Method: ANY }
-        Public:
+          Properties: { ApiId: !Ref HttpApi, Path: "/events", Method: POST }
+        EventsProxyGet:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: "/events/{proxy+}", Method: GET }
+        EventsProxyPost:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: "/events/{proxy+}", Method: POST }
+        EventsProxyPatch:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: "/events/{proxy+}", Method: PATCH }
+        EventsProxyDelete:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: "/events/{proxy+}", Method: DELETE }
+        PublicGet:
           Type: HttpApi
           Properties:
             ApiId: !Ref HttpApi
             Path: "/public/{proxy+}"
-            Method: ANY
+            Method: GET
+            Auth: { Authorizer: NONE }
+        PublicPost:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: "/public/{proxy+}"
+            Method: POST
             Auth: { Authorizer: NONE }
 
   AssessFunction:

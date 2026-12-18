@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1C2142;
+  --color-ink-2: #2B3160;
+  --color-fog: #EEF1F4;
+  --color-mist: #DCE2E9;
+  --color-slate-ink: #4A5470;
+  --color-sodium: #F2A33A;
+  --color-sun: #FFD58A;
+  --color-go: #17915A;
+  --color-hold: #F2A33A;
+  --color-stop: #CF2E3E;
+  --color-recheck: #64748B;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans", "Noto Sans Devanagari", "Noto Sans Tamil", ui-sans-serif, system-ui, sans-serif;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  @apply bg-fog text-ink font-sans antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em; }
+:focus-visible { outline: 3px solid var(--color-sodium); outline-offset: 2px; border-radius: 6px; }
+
+.lang-hi { font-family: "Noto Sans Devanagari", var(--font-sans); }
+.lang-ta { font-family: "Noto Sans Tamil", var(--font-sans); }
+
+@keyframes drift { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+.fog-drift { animation: drift 18s ease-in-out infinite alternate; }
+.fog-drift-slow { animation: drift 28s ease-in-out infinite alternate-reverse; }
+@keyframes settle { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.settle { animation: settle .6s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .fog-drift, .fog-drift-slow, .settle { animation: none; }
+}
+
+.leaflet-container { font-family: var(--font-sans); border-radius: 14px; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}

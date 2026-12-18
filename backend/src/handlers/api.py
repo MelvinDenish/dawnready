@@ -82,8 +82,9 @@ def _client_ip(event) -> str:
     return ((event.get("requestContext") or {}).get("http") or {}).get("sourceIp", "0.0.0.0")
 
 
-def _device_hash(event, body) -> str:
-    return sha(f"{body.get('deviceId', '')}|{_client_ip(event)}")[:24]
+def _device_hash(event, _body=None) -> str:
+    """Rate-limit identity from the server-observed source IP (client-supplied ids are not trusted)."""
+    return sha(f"dawnready|{_client_ip(event)}")[:24]
 
 
 def _with_media(ev: dict) -> dict:
@@ -268,7 +269,7 @@ def override(event, b, eid, ctx=None):
         raise HttpError(409, f"override only applies to DELAY or STOP (current: {status})")
     if status == "STOP" and not b.get("acknowledgeStop"):
         raise HttpError(409, "STOP cannot be overridden silently — confirm the public acknowledgement")
-    ov = {"by": _claims(event).get("email") or "organiser", "reason": reason[:400], "at": now_ist().isoformat(),
+    ov = {"by": "Organiser", "reason": reason[:400], "at": now_ist().isoformat(),
           "fromStatus": status, "public": True}
     store.update_event(eid, {"override": ov})
     store.append_feed(eid, {"type": "override", "text": f"Organiser override on {status}: {reason[:120]}"})
@@ -364,6 +365,8 @@ def public_event(_event, _b, eid, ctx=None):
         raise HttpError(404, "event not found")
     hist = store.history(eid, 24)
     view = {k: v for k, v in _with_media(ev).items() if k not in PRIVATE_FIELDS}
+    if view.get("announcement"):
+        view["announcement"] = {k: v for k, v in view["announcement"].items() if k not in ("bedrockError", "audio")}
     latest = view.get("latest") or {}
     if latest.get("advisory"):
         latest["advisory"] = {k: latest["advisory"].get(k) for k in ("summary", "participantChecklist",
@@ -386,8 +389,17 @@ def public_subscribe(event, b, eid, ctx=None):
     email = str(b.get("email", "")).strip()
     if not re.fullmatch(r"[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,}", email):
         raise HttpError(400, "valid email required")
+    dev = _device_hash(event)
+    recent = [r for r in store.recent_crowd(eid, 30) if r.get("type") == "_subscribe"]
+    if sum(1 for r in recent if r.get("deviceHash") == dev) >= 3 or len(recent) >= 60:
+        raise HttpError(429, "too many subscription requests — try again later")
+    if any(r.get("emailHash") == sha(email.lower()) for r in recent):
+        return 200, {"ok": True, "message": "Already requested — check your inbox for the AWS confirmation email."}
+    at = now_ist().isoformat()
+    store.put_crowd({"eventId": eid, "sk": f"{at}#{new_id('', 6)}", "at": at, "type": "_subscribe",
+                     "deviceHash": dev, "emailHash": sha(email.lower()),
+                     "ttl": int((now_ist() + timedelta(hours=6)).timestamp())})
     _sns.subscribe(TopicArn=ev["snsTopicArn"], Protocol="email", Endpoint=email)
-    store.append_feed(eid, {"type": "subscribe", "text": "New participant subscribed to email alerts"})
     return 200, {"ok": True, "message": "Check your inbox and confirm the subscription from AWS Notifications."}
 
 
@@ -495,6 +507,7 @@ def handler(event, context):
         return _resp(404, {"error": f"no route {method} {path}"})
     except HttpError as e:
         return _resp(e.status, {"error": e.message})
-    except Exception as e:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         log.exception("unhandled")
-        return _resp(500, {"error": "internal error", "detail": str(e)[:300]})
+        return _resp(500, {"error": "Something went wrong on our side. Try again in a moment.",
+                           "requestId": req_id})

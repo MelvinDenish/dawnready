@@ -33,6 +33,8 @@ def crowd_aggregate(event_id: str) -> dict:
     now = now_ist()
     agg: dict[str, float] = {}
     for r in store.recent_crowd(event_id, CROWD_WINDOW_MIN):
+        if r.get("type", "").startswith("_"):
+            continue
         age = (now - parse_iso(r["at"])).total_seconds() / 60
         w = max(0.0, 1 - age / CROWD_WINDOW_MIN)
         agg[r["type"]] = round(agg.get(r["type"], 0) + w, 2)
