@@ -8,7 +8,9 @@ import boto3
 OUT = {o["OutputKey"]: o["OutputValue"] for o in json.load(open(os.path.join(os.path.dirname(__file__), ".outputs.json")))}
 API, POOL, CLIENT, REGION = OUT["ApiUrl"], OUT["UserPoolId"], OUT["UserPoolClientId"], OUT["Region"]
 IST = timezone(timedelta(hours=5, minutes=30))
-EMAIL, PW = "smoke-organiser@dawnready.test", "Dawnready-smoke-2026"
+_SECRETS = os.path.join(os.path.dirname(__file__), ".secrets.json")  # gitignored
+EMAIL = "smoke-organiser@dawnready.test"
+PW = os.environ.get("DR_SMOKE_PASSWORD") or json.load(open(_SECRETS))["smoke_password"]
 
 
 def token():

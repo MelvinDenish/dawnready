@@ -14,3 +14,4 @@ packaged.yaml
 frontend/.env.local
 scripts/.outputs.json
 scripts/.amplify.json
+scripts/.secrets.json

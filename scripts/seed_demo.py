@@ -5,7 +5,8 @@ from datetime import datetime, timedelta
 sys.path.insert(0, os.path.dirname(__file__))
 import smoke  # reuses outputs + HTTP helpers
 
-smoke.EMAIL, smoke.PW = "demo-organiser@dawnready.app", "DawnReady-demo-2026"
+smoke.EMAIL = "demo-organiser@dawnready.app"
+smoke.PW = os.environ.get("DR_DEMO_PASSWORD") or json.load(open(smoke._SECRETS))["demo_password"]
 tok = smoke.token()
 day = (datetime.now(smoke.IST) + timedelta(days=1)).replace(hour=6, minute=0, second=0, microsecond=0)
 events = [

@@ -82,9 +82,17 @@ def _client_ip(event) -> str:
     return ((event.get("requestContext") or {}).get("http") or {}).get("sourceIp", "0.0.0.0")
 
 
-def _device_hash(event, _body=None) -> str:
-    """Rate-limit identity from the server-observed source IP (client-supplied ids are not trusted)."""
-    return sha(f"dawnready|{_client_ip(event)}")[:24]
+def _device_hash(event, body=None) -> str:
+    """Per-device identity = server-observed IP + client device id (shared campus/carrier IPs still work)."""
+    dev = str((body or {}).get("deviceId", ""))[:64]
+    return sha(f"dawnready|{_client_ip(event)}|{dev}")[:24]
+
+
+def _ip_hash(event) -> str:
+    return sha(f"dawnready-ip|{_client_ip(event)}")[:24]
+
+
+MAX_DEVICES_PER_IP = 12  # bounds how much one IP can contribute, whatever device ids it invents
 
 
 def _with_media(ev: dict) -> dict:
@@ -389,15 +397,17 @@ def public_subscribe(event, b, eid, ctx=None):
     email = str(b.get("email", "")).strip()
     if not re.fullmatch(r"[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,}", email):
         raise HttpError(400, "valid email required")
-    dev = _device_hash(event)
+    dev, iph = _device_hash(event, b), _ip_hash(event)
     recent = [r for r in store.recent_crowd(eid, 30) if r.get("type") == "_subscribe"]
-    if sum(1 for r in recent if r.get("deviceHash") == dev) >= 3 or len(recent) >= 500:  # per-IP limit is the real guard; global cap only bounds abuse cost
+    if (sum(1 for r in recent if r.get("deviceHash") == dev) >= 3
+            or sum(1 for r in recent if r.get("ipHash") == iph) >= 25
+            or len(recent) >= 300):
         raise HttpError(429, "too many subscription requests — try again later")
     if any(r.get("emailHash") == sha(email.lower()) for r in recent):
         return 200, {"ok": True, "message": "Already requested — check your inbox for the AWS confirmation email."}
     at = now_ist().isoformat()
     store.put_crowd({"eventId": eid, "sk": f"{at}#{new_id('', 6)}", "at": at, "type": "_subscribe",
-                     "deviceHash": dev, "emailHash": sha(email.lower()),
+                     "deviceHash": dev, "ipHash": iph, "emailHash": sha(email.lower()),
                      "ttl": int((now_ist() + timedelta(hours=6)).timestamp())})
     _sns.subscribe(TopicArn=ev["snsTopicArn"], Protocol="email", Endpoint=email)
     return 200, {"ok": True, "message": "Check your inbox and confirm the subscription from AWS Notifications."}
@@ -410,11 +420,14 @@ def public_report(event, b, eid, ctx=None):
     typ = b.get("type")
     if typ not in CROWD_TYPES:
         raise HttpError(400, f"type must be one of {sorted(CROWD_TYPES)}")
-    dev = _device_hash(event, b)
-    if any(r.get("deviceHash") == dev and r.get("type") == typ for r in store.recent_crowd(eid, 10)):
+    dev, iph = _device_hash(event, b), _ip_hash(event)
+    recent = store.recent_crowd(eid, 10)
+    if any(r.get("deviceHash") == dev and r.get("type") == typ for r in recent):
         raise HttpError(429, "you already reported this in the last 10 minutes")
+    if sum(1 for r in recent if r.get("ipHash") == iph and r.get("type") == typ) >= MAX_DEVICES_PER_IP:
+        raise HttpError(429, "too many reports from this network — try again later")
     at = now_ist().isoformat()
-    store.put_crowd({"eventId": eid, "sk": f"{at}#{new_id('', 6)}", "at": at, "type": typ, "deviceHash": dev,
+    store.put_crowd({"eventId": eid, "sk": f"{at}#{new_id('', 6)}", "at": at, "type": typ, "deviceHash": dev, "ipHash": iph,
                      "ttl": int((now_ist() + timedelta(hours=6)).timestamp())})
     agg = pipeline.crowd_aggregate(eid)
     triggered = None
@@ -438,9 +451,8 @@ def public_presign(event, b, eid, ctx=None):
     if token and token == ev.get("reporterToken"):
         return 200, _presign_photo(eid, "reporter", True, None, b.get("note"), b.get("contentType", "image/jpeg"))
     dev = _device_hash(event, b)
-    recent = [o for o in store.list_observations(eid, 25)
-              if o.get("deviceHash") == dev and parse_iso(o["at"]) > now_ist() - timedelta(minutes=10)]
-    if len(recent) >= 2:
+    recent = [o for o in store.list_observations(eid, 25) if parse_iso(o["at"]) > now_ist() - timedelta(minutes=10)]
+    if sum(1 for o in recent if o.get("deviceHash") == dev) >= 2 or sum(1 for o in recent if not o.get("trusted")) >= 15:
         raise HttpError(429, "photo limit reached — try again in a few minutes")
     return 200, _presign_photo(eid, "participant", False, dev, b.get("note"), b.get("contentType", "image/jpeg"))
 
