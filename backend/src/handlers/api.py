@@ -391,7 +391,7 @@ def public_subscribe(event, b, eid, ctx=None):
         raise HttpError(400, "valid email required")
     dev = _device_hash(event)
     recent = [r for r in store.recent_crowd(eid, 30) if r.get("type") == "_subscribe"]
-    if sum(1 for r in recent if r.get("deviceHash") == dev) >= 3 or len(recent) >= 60:
+    if sum(1 for r in recent if r.get("deviceHash") == dev) >= 3 or len(recent) >= 500:  # per-IP limit is the real guard; global cap only bounds abuse cost
         raise HttpError(429, "too many subscription requests — try again later")
     if any(r.get("emailHash") == sha(email.lower()) for r in recent):
         return 200, {"ok": True, "message": "Already requested — check your inbox for the AWS confirmation email."}

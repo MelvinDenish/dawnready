@@ -100,7 +100,7 @@ def run(event_id: str, trigger: str, request_id: str | None = None, function_nam
 
     ground = ground_input(event_id)
     crowd = crowd_aggregate(event_id)
-    result = rules.evaluate(p, snap, ground, crowd)
+    result = rules.evaluate(p, snap, ground, crowd, indoor=bool(venue.get("indoor")))
     adv = advisory.generate(ev, p, result, snap)
 
     aid = new_id("a")
@@ -161,8 +161,8 @@ def run(event_id: str, trigger: str, request_id: str | None = None, function_nam
 _RANK = {"GREEN": 3, "DELAY": 2, "STOP": 1, "REASSESS": 0}
 
 
-def _slot(p, snap):
-    r = rules.evaluate(p, snap)
+def _slot(p, snap, indoor=False):
+    r = rules.evaluate(p, snap, indoor=indoor)
     a = snap.get("aqi") or {}
     return {"time": snap.get("target"), "decision": r["decision"], "score": r["score"],
             "aqi": a.get("aqi"), "category": a.get("category"), "color": a.get("color"),
@@ -182,7 +182,7 @@ def window(ev: dict, first_hour: int = 4, last_hour: int = 11, activity: str | N
         raws = list(ex.map(lambda v: envdata.fetch(v["lat"], v["lon"]), venues))
     grid = []
     for v, raw in zip(venues, raws):
-        grid.append({"venue": v, "slots": [_slot(p, envdata.snapshot(raw, t, now)) for t in slots]})
+        grid.append({"venue": v, "slots": [_slot(p, envdata.snapshot(raw, t, now), bool(v.get("indoor"))) for t in slots]})
 
     planned_idx = min(range(len(slots)), key=lambda i: abs((slots[i] - start).total_seconds()))
     planned = grid[0]["slots"][planned_idx] if grid else None
@@ -195,11 +195,19 @@ def window(ev: dict, first_hour: int = 4, last_hour: int = 11, activity: str | N
             if best_key is None or key > best_key:
                 best_key, best = key, {"venueIndex": vi, "slotIndex": si, **s, "venue": row["venue"]}
 
+    # Only recommend a change when it is meaningfully better: a better decision, or ≥8 points in the same band.
+    if best and planned and not (_RANK[best["decision"]] > _RANK[planned["decision"]] or
+                                 (_RANK[best["decision"]] == _RANK[planned["decision"]]
+                                  and (best["score"] or 0) - (planned["score"] or 0) >= 8)):
+        if slots[planned_idx] >= now:
+            best = {"venueIndex": 0, "slotIndex": planned_idx, **planned, "venue": grid[0]["venue"]}
     rec = None
     if best and planned:
         same = best["venueIndex"] == 0 and best["slotIndex"] == planned_idx
         if same:
-            rec = "Your planned start is already the best available window."
+            rec = ("Your planned start is already the best available window"
+                   + ("." if planned["decision"] == "GREEN" else
+                      f" today — no other hour or venue is meaningfully better ({planned['decision']} {planned['score']})."))
         else:
             t = slots[best["slotIndex"]].strftime("%I:%M %p").lstrip("0")
             parts = [f"Start at {t}" + ("" if best["venueIndex"] == 0 else f" at {best['venue']['name']}")]
@@ -223,6 +231,6 @@ def whatif(ev: dict, activity: str | None = None, start_iso: str | None = None,
     v = primary_venue(ev)
     target = parse_iso(start_iso) if start_iso else assessment_target(ev)
     snap = envdata.snapshot(envdata.fetch(v["lat"], v["lon"]), target)
-    r = rules.evaluate(p, snap, ground_input(ev["eventId"]), crowd_aggregate(ev["eventId"]))
+    r = rules.evaluate(p, snap, ground_input(ev["eventId"]), crowd_aggregate(ev["eventId"]), indoor=bool(v.get("indoor")))
     return {"activity": act, "label": p["label"], "target": target.isoformat(), "decision": r["decision"],
             "score": r["score"], "reasons": r["reasons"], "sensitive": p["sensitive"]}

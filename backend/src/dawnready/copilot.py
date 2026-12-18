@@ -53,7 +53,23 @@ def _fallback(question: str, ctx: dict) -> str:
     q = question.lower()
     la = ctx["latestAssessment"]
     lines = []
-    if re.search(r"\b(when|time|later|earlier|shift|start at|\d{1,2}\s*(am|pm)?)\b", q):
+    m = re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?", q)
+    hour = None
+    if m and re.search(r"(am|pm|o'?clock|start|at)", q):
+        hour = int(m.group(1)) % 12 + (12 if (m.group(3) or "").startswith("p") else 0)
+    if hour is not None:
+        hit = next((s for s in ctx["startWindow"]["primaryVenueByHour"] if int(s["time"][:2]) % 12 == hour % 12
+                    and s["time"].endswith("AM" if hour < 12 else "PM")), None)
+        if hit:
+            lines.append(f"At {hit['time'].lstrip('0')} the rules engine gives {hit['decision']} "
+                         f"(score {hit['score'] or '—'}, est. AQI {hit['aqi']}, visibility "
+                         f"{(hit['visibility_m'] or 0) / 1000:.1f} km).")
+            lines.append(f"Current plan: {la.get('decision')} (score {la.get('score')}).")
+            if ctx["startWindow"]["recommendation"]:
+                lines.append(ctx["startWindow"]["recommendation"])
+        else:
+            lines.append("That time is outside the 4–11 AM window DawnReady scores. Try the Start window tab.")
+    elif re.search(r"\b(when|time|later|earlier|shift|start)\b", q):
         lines.append(ctx["startWindow"]["recommendation"] or "No better window found today.")
         for s in ctx["startWindow"]["primaryVenueByHour"]:
             lines.append(f"• {s['time']}: {s['decision']} (score {s['score'] or '—'}, AQI {s['aqi']})")

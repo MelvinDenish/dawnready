@@ -53,7 +53,7 @@ class _Trace:
 
 
 def evaluate(p: dict, env: dict | None, ground: dict | None = None,
-             crowd: dict | None = None) -> dict:
+             crowd: dict | None = None, indoor: bool = False) -> dict:
     """Evaluate readiness.
 
     p      — effective profile from profiles.effective()
@@ -127,7 +127,9 @@ def evaluate(p: dict, env: dict | None, ground: dict | None = None,
                        observed=g_cls)
 
     # Forecast visibility — ground evidence (trusted clear) wins over the model.
-    if not trusted_clear and not (usable_ground and g_trusted):
+    if indoor:
+        tr.add("VIS-INDOOR", "visibility", "PASS", "Indoor / covered venue — fog visibility and rain rules do not apply.")
+    elif not trusted_clear and not (usable_ground and g_trusted):
         if env.get("ok") and vis_m is None:
             tr.add("DATA-VIS-MISSING", "data", REASSESS,
                    "No visibility reading and no ground photo — visibility is unverified.")
@@ -143,6 +145,8 @@ def evaluate(p: dict, env: dict | None, ground: dict | None = None,
                        observed=round(vis_m), threshold=p["vis_delay_m"])
                 penalties["visibility"] = max(penalties["visibility"], 25)
             else:
+                penalties["visibility"] = max(penalties["visibility"],
+                                              round(max(0.0, 1 - vis_m / (4 * p["vis_delay_m"])) * 12))
                 tr.add("VIS-FC-OK", "visibility", "PASS",
                        f"Forecast visibility {vis_m/1000:.1f} km.", observed=round(vis_m),
                        threshold=p["vis_delay_m"])
@@ -165,7 +169,7 @@ def evaluate(p: dict, env: dict | None, ground: dict | None = None,
     cat = aq.get("category")
     ci = category_index(cat)
     if ci is not None:
-        penalties["air"] = [0, 4, 12, 28, 45, 60][ci]
+        penalties["air"] = min(60, round((aq.get("aqi") or 0) * 0.15))
         si, di = CATEGORIES.index(p["aqi_stop"]), CATEGORIES.index(p["aqi_delay"])
         obs = {"aqi": aq.get("aqi"), "category": cat, "pm25": env.get("pm25"), "pm10": env.get("pm10")}
         if ci >= si:
@@ -194,6 +198,8 @@ def evaluate(p: dict, env: dict | None, ground: dict | None = None,
             tr.add("THM-HOT", "weather", DELAY, f"Feels like {feels:.0f} °C — heat stress risk.",
                    observed=feels, threshold=p["feels_max_c"])
             penalties["weather"] += 10
+    if indoor:
+        rain, wind = None, 0
     if rain is not None:
         if rain >= p["rain_stop_mm"]:
             tr.add("WX-RAIN-STOP", "weather", STOP, f"Heavy rain expected ({rain:.1f} mm/h).",
@@ -246,9 +252,9 @@ def evaluate(p: dict, env: dict | None, ground: dict | None = None,
 
     score = None
     if decision != REASSESS:
-        raw = 100 - sum(penalties.values())
+        raw = max(0, 100 - sum(penalties.values()))
         lo, hi = _BANDS[decision]
-        score = max(lo, min(hi, raw))
+        score = round(lo + (hi - lo) * raw / 100)  # position within the decision's band
 
     dims = {k: max(0, 100 - v * 2) for k, v in penalties.items()}
     reasons = [f["message"] for f in fired]

@@ -192,3 +192,14 @@ def test_vision_scene_only():
 
 def test_vision_blur_inconclusive():
     assert vision.classify(labels(s=3, c=50))["visibility_class"] == "inconclusive"
+
+
+def test_indoor_venue_ignores_fog_but_not_air():
+    assert rules.evaluate(FB, env(visibility_m=60), indoor=True)["decision"] == "GREEN"
+    assert rules.evaluate(FB, env(visibility_m=60, pm25=200), indoor=True)["decision"] == "STOP"
+
+
+def test_scores_discriminate_within_band():
+    a = rules.evaluate(FB, env(pm25=95))["score"]
+    b = rules.evaluate(FB, env(pm25=115))["score"]
+    assert a > b and 35 <= b <= 69

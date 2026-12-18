@@ -1,8 +1,6 @@
 """Multilingual participant announcements (EN / HI / TA) + Amazon Polly audio."""
 from __future__ import annotations
 
-import os
-
 from . import llm
 from .util import parse_iso
 
@@ -10,7 +8,7 @@ LANGS = {"en": "English", "hi": "Hindi", "ta": "Tamil"}
 POLLY_VOICES = {"en": ("Kajal", "en-IN"), "hi": ("Kajal", "hi-IN")}  # Polly has no Tamil voice
 
 _REASON_KEYS = {
-    "AIR": {"en": "air quality is poor", "hi": "हवा की गुणवत्ता खराब है", "ta": "காற்றின் தரம் மோசமாக உள்ளது"},
+    "AIR": {"en": "air quality is too polluted for this activity", "hi": "इस गतिविधि के लिए हवा बहुत प्रदूषित है", "ta": "இந்தச் செயல்பாட்டுக்குக் காற்று மிகவும் மாசடைந்துள்ளது"},
     "VIS": {"en": "fog has reduced visibility", "hi": "कोहरे के कारण दृश्यता कम है", "ta": "மூடுபனியால் பார்வைத் தூரம் குறைந்துள்ளது"},
     "GRD": {"en": "the ground check shows low visibility", "hi": "मैदान की जाँच में दृश्यता कम पाई गई", "ta": "மைதான சோதனையில் பார்வைத் தூரம் குறைவு"},
     "WX-RAIN": {"en": "rain is expected", "hi": "बारिश की संभावना है", "ta": "மழை எதிர்பார்க்கப்படுகிறது"},
