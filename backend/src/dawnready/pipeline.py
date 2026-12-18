@@ -104,8 +104,9 @@ def run(event_id: str, trigger: str, request_id: str | None = None, function_nam
     if simulate:
         snap = apply_simulation(snap, simulate)
 
-    ground = ground_input(event_id)
-    crowd = crowd_aggregate(event_id)
+    # A drill simulates the whole scene: real ground photos and crowd reports are left out.
+    ground = None if simulate else ground_input(event_id)
+    crowd = {} if simulate else crowd_aggregate(event_id)
     result = rules.evaluate(p, snap, ground, crowd, indoor=bool(venue.get("indoor")))
     adv = advisory.generate(ev, p, result, snap)
 

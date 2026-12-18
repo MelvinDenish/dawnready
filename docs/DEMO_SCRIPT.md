@@ -1,0 +1,58 @@
+# DawnReady demo video: script and shot list (target 2:45, hard limit under 3:00)
+
+The judges see only the video, so every scene shows AWS doing real work.
+- Record the screen at 1920×1080 (or 1366×768), with browser zoom at 100%.
+- Record the voice-over separately if that's easier, then trim to fit.
+
+---
+
+## Before recording (about 15 minutes)
+
+1. **Fresh demo data.** The seeded events expire after their start time. On the recording day, run:
+   ```bash
+   python scripts/seed_demo.py        # new "Inter-College Football Finals" (Delhi) + "Marina Dawn 5K" for tomorrow 6 AM
+   python scripts/deploy_frontend.py  # the landing page now shows the new live demo event
+   ```
+2. **Sign in** at https://main.d2cmngpdsjbqtz.amplifyapp.com/login as `demo-organiser@dawnready.app`. The password is in `scripts/.secrets.json`. Alternatively, sign up with your own email (the code arrives by email).
+3. **Subscribe a team inbox for the email shot.** On the demo event's public page, subscribe a team inbox under *Get updates*, then click **Confirm subscription** in the AWS email.
+4. **Have a fog photo ready:**
+   - a real foggy-ground photo, ideally with printed DR markers (`/kit`), or
+   - `assets/samples/fog_dr25.jpg`
+5. **Open these AWS console tabs** in region **ap-south-1 (Mumbai)**:
+   - **EventBridge → Scheduler → Schedules**, filtered to schedule group `dawnready`
+   - **CloudWatch → Dashboards → `dawnready-ops`**
+   - **Lambda → `dawnready-assess` → Monitor → View CloudWatch logs**
+   - **S3 → `dawnready-media-…` → `photos/`**
+6. **Phone view:** have a phone, or Chrome DevTools device mode at 390 px wide, showing the public page `/e/<eventId>`.
+7. **Dry run:** click **Run a scheduled check in 2 min** about 2.5 minutes before you reach that scene, so the schedule fires on camera.
+
+---
+
+## Storyboard
+
+| Time | Screen | Action | Narration |
+|---|---|---|---|
+| **0:00–0:15** | Landing page, the fog hero | Slow scroll over the hero | "It's 5:45 on a December morning in Delhi. Forty players are on their way to a final, and nobody knows the ground is buried in fog and the air is 'Poor'. DawnReady fixes the six-AM problem." |
+| **0:15–0:40** | *Plan an event* wizard | Name the event, pick **Football, high intensity**, click the **JLN Stadium** preset, **add an indoor backup venue**, turn on **sensitive-group mode**, click **Create** | "An organiser adds the venue, the activity and who's playing. Sensitive-group mode tightens the limits for kids or asthma. Creating the event runs a first check and schedules the rest with **Amazon EventBridge Scheduler**: three hours, sixty and thirty minutes before, and at the start." |
+| **0:40–1:05** | Console Overview: **Hold** hero, rule trace, readings | Point at the rule trace, then the AQI bar and its source note | "This is live Delhi data for tomorrow morning. Estimated AQI is in the 'Poor' band at kick-off, so the decision is **Hold**. Every reason names the rule, the limit and the data source. Rules decide; AI never does." |
+| **1:05–1:20** | AWS console: Scheduler schedules list, then CloudWatch log line | Show the `dr-<id>-t-30` and `-test-` schedules. Cut to the `assess` log line `assessment … → DELAY (trigger scheduled:test, schedule dr-…)` | "Each check is a real one-time EventBridge schedule in IST. It invokes our assessment **Lambda**, which logs which schedule fired it." |
+| **1:20–1:50** | **GroundCheck** tab | Upload the fog photo, wait for the result (marker boxes plus "Severely obscured, DR-25 readable"). The hero turns **Stop** and the red "Forecast and ground disagree" banner appears | "The forecast says visibility is fine. The first person at the ground uploads a photo straight to **S3**. **Amazon Rekognition** reads our printed distance markers: only the 25-metre sign is legible. Ground truth beats the forecast, so it's **Stop**. A photo is optional; without one the decision is labelled forecast-only." |
+| **1:50–2:05** | **Start window** tab | Show the heat strip (venue × hour) and the recommendation; hover a cell | "Should they move it? The planner runs the same rules for every hour and venue, including the indoor backup, and only recommends a change when it's clearly better." |
+| **2:05–2:25** | **Announce** tab | Switch EN, then हिन्दी, then தமிழ். Click **Play Hindi (Polly)**, then **Send on WhatsApp** | "When the status changes, a **DynamoDB Stream** triggers our notifier. It writes the announcement in English, Hindi and Tamil, voices it with **Amazon Polly** for the PA system, and emails every subscriber through **Amazon SNS**." Play 2 seconds of the Hindi audio. |
+| **2:25–2:40** | Phone: public page | Show the Stop status, "What you should do", the crowd-report buttons, then flash the email inbox | "Participants just open the link from WhatsApp. No app, no login. They see what to do, can report fog getting worse, and get an email the moment anything changes." |
+| **2:40–2:50** | README architecture diagram, or the landing page's *Built on AWS* list | Hold on screen | "Cognito, API Gateway, Lambda, DynamoDB, EventBridge, S3, Rekognition, Polly, SNS, Bedrock, Amplify and CloudWatch. DawnReady: know before the starting line." |
+
+**If Bedrock is approved before recording:**
+1. Regenerate the announcement on camera.
+2. Show the AWS trace row "Explanation by `<model>` … validated against the rules decision".
+3. Say: "**Amazon Bedrock** writes the explanation and translations, and its output is rejected if it ever disagrees with the rules."
+
+**If Bedrock is still pending:** don't claim on screen that Bedrock wrote the text. The narration above is already worded so that's safe.
+
+---
+
+## Upload checklist
+- [ ] Length under 3:00. Check the YouTube duration, not the editor's.
+- [ ] Visibility set to **Public** or **Unlisted**. Open the link in a signed-out or incognito window to confirm.
+- [ ] Description includes the live URL, the repo URL and "Built for Winter Hacks 2026 by AWS × WeMakeDevs".
+- [ ] Paste the YouTube link into the README (top) and commit.

@@ -62,3 +62,7 @@ Around the decision it adds:
   - Smoke: `PYTHONIOENCODING=utf-8 python scripts/smoke.py --photo assets/samples/fog_dr25.jpg`
   - Logs: `python scripts/logs.py <api|assess|groundcheck|notifier> [minutes]`
   - Synthetic test photos: `python scripts/make_samples.py` → assets/samples/{clear_markers,haze_dr100,fog_dr25,dark}.jpg
+- 2026-12-19 02:00 IST: Frontend LIVE on Amplify: https://main.d2cmngpdsjbqtz.amplifyapp.com (app d2cmngpdsjbqtz). Demo organiser `demo-organiser@dawnready.app` (password in gitignored scripts/.secrets.json). Demo event `akgd2wdc` (Delhi football, Dec 20 06:00). Re-seed before recording: `python scripts/seed_demo.py && python scripts/deploy_frontend.py`.
+  - Bedrock: 2 quota increase requests PENDING (Haiku 4.5 cross-region RPM/TPM, ap-south-1). Template order: in. → global. Haiku → apac Nova Lite → deterministic templates. If still blocked by midday Dec 20, consider `EXTRA_PARAMS="BedrockEnabled=false" bash scripts/deploy.sh <url>`.
+  - Docs written: README (submission writeup), docs/ARCHITECTURE.md, docs/SAFETY.md, docs/DEMO_SCRIPT.md.
+  - Frontend deploy: `python scripts/deploy_frontend.py` (auto-cancels stuck jobs).

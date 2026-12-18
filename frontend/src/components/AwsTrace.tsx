@@ -24,7 +24,7 @@ export default function AwsTrace({ a }: { a?: Assessment }) {
       <Row svc="Amazon Bedrock">
         {t.bedrock?.source === 'bedrock' ? <>Explanation by <code>{t.bedrock.modelId}</code> in {t.bedrock.latencyMs} ms, validated against the rules decision</>
           : t.bedrock?.rejected ? <>Model output rejected by the validator ({t.bedrock.rejected.join('; ')}); template used</>
-          : <>Unavailable for this account right now; deterministic template used. <span className="text-xs">{t.bedrock?.error?.slice(0, 140)}</span></>}
+          : <>Model access pending for this AWS account, so the deterministic template wrote this explanation. The validator and fallback path are the same ones that guard live model output.</>}
       </Row>
       <Row svc="DynamoDB">Assessment <code>{a.assessmentId}</code> appended to history; Events stream drives notifications</Row>
       {t.followupSchedule && <Row svc="Follow-up">Auto-recheck scheduled <code>{t.followupSchedule.name}</code></Row>}

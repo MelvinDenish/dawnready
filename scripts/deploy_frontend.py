@@ -33,10 +33,22 @@ with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
             full = os.path.join(root, f)
             z.write(full, os.path.relpath(full, dist).replace(os.sep, "/"))
+for j in amp.list_jobs(appId=app_id, branchName=BRANCH, maxResults=3)["jobSummaries"]:
+    if j["status"] in ("PENDING", "PROVISIONING", "RUNNING"):  # a previous upload died mid-way
+        amp.stop_job(appId=app_id, branchName=BRANCH, jobId=j["jobId"])
+        time.sleep(3)
 dep = amp.create_deployment(appId=app_id, branchName=BRANCH)
 req = urllib.request.Request(dep["zipUploadUrl"], data=buf.getvalue(), method="PUT",
                              headers={"Content-Type": "application/zip"})
-urllib.request.urlopen(req, timeout=120).read()
+for attempt in range(3):
+    try:
+        urllib.request.urlopen(req, timeout=120).read()
+        break
+    except Exception as e:  # noqa: BLE001 — flaky home networks
+        if attempt == 2:
+            raise
+        print("upload retry", e)
+        time.sleep(4)
 job = amp.start_deployment(appId=app_id, branchName=BRANCH, jobId=dep["jobId"])["jobSummary"]
 for _ in range(60):
     st = amp.get_job(appId=app_id, branchName=BRANCH, jobId=job["jobId"])["job"]["summary"]["status"]
