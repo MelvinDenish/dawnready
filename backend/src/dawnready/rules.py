@@ -103,6 +103,11 @@ def evaluate(p: dict, env: dict | None, ground: dict | None = None,
                    + (f" (only DR-{lb} readable)" if lb else "") + ".",
                    observed=g_cls, threshold=f"stop < {p['vis_stop_m']} m")
             penalties["visibility"] = 45
+        elif g_cls == "reduced" and g_trusted and lb is not None and lb >= p["vis_delay_m"]:
+            tr.add("GRD-MARKER-OK", "visibility", "PASS",
+                   f"{src}: hazy, but markers readable to {lb} m — enough for {p['label'].lower()} "
+                   f"(needs {p['vis_delay_m']} m).", observed=lb, threshold=p["vis_delay_m"])
+            penalties["visibility"] = 10
         elif g_cls == "reduced":
             if g_trusted and lb is not None and lb < p["vis_stop_m"]:
                 tr.add("GRD-MARKER-STOP", "visibility", STOP,

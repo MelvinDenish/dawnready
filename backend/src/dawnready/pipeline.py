@@ -30,14 +30,20 @@ def assessment_target(ev: dict, now: datetime | None = None) -> datetime:
 
 
 def crowd_aggregate(event_id: str) -> dict:
+    """Time-decayed crowd signal per report type, counting each network (IP) at most once —
+    client-chosen device ids can de-duplicate taps but can never inflate the signal."""
     now = now_ist()
-    agg: dict[str, float] = {}
+    best: dict[tuple[str, str], float] = {}
     for r in store.recent_crowd(event_id, CROWD_WINDOW_MIN):
         if r.get("type", "").startswith("_"):
             continue
         age = (now - parse_iso(r["at"])).total_seconds() / 60
         w = max(0.0, 1 - age / CROWD_WINDOW_MIN)
-        agg[r["type"]] = round(agg.get(r["type"], 0) + w, 2)
+        key = (r["type"], r.get("ipHash") or r.get("deviceHash") or "?")
+        best[key] = max(best.get(key, 0.0), w)
+    agg: dict[str, float] = {}
+    for (typ, _), w in best.items():
+        agg[typ] = round(agg.get(typ, 0) + w, 2)
     return agg
 
 
@@ -110,7 +116,9 @@ def run(event_id: str, trigger: str, request_id: str | None = None, function_nam
     end = parse_iso(ev["startTime"]) + timedelta(minutes=int(ev.get("durationMin") or 90))
     followup = None
     nm = result.get("nextCheckMinutes")
-    if nm and now < end and not simulate and os.environ.get("ASSESS_FUNCTION_ARN"):
+    start_dt = parse_iso(ev["startTime"])
+    in_window = start_dt - timedelta(hours=4) <= now < end  # auto-rechecks only in the run-up to the start
+    if nm and in_window and not simulate and os.environ.get("ASSESS_FUNCTION_ARN"):
         pending_until = ev.get("followupAt")
         if not pending_until or parse_iso(pending_until) <= now:
             try:

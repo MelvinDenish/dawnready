@@ -163,7 +163,7 @@ function GroundTab({ ev }: { ev: EventItem }) {
   return (
     <div className="grid gap-10 lg:grid-cols-2">
       <Section title="Check the ground" note="Optional. A photo from the venue raises confidence and catches fog the forecast missed.">
-        <Capture eventId={ev.eventId} mode="organiser" onDone={() => { qc.invalidateQueries({ queryKey: ['event', ev.eventId] }) }} />
+        <Capture eventId={ev.eventId} mode="organiser" onDone={() => { qc.invalidateQueries({ queryKey: ['event', ev.eventId] }); qc.invalidateQueries({ queryKey: ['obs', ev.eventId] }) }} />
         <p className="mt-4 text-sm text-slate-ink">No one at the venue? DawnReady still decides from the forecast and labels the result "forecast only". <Link to="/kit" className="underline">Print the marker kit</Link> for metre-level readings.</p>
       </Section>
       <Section title="Recent photos">

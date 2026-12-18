@@ -345,7 +345,8 @@ def organizer_observations(event, _b, eid, ctx=None):
     return 200, {"observations": obs}
 
 
-def _presign_photo(eid: str, role: str, trusted: bool, device: str | None, note: str | None, ctype: str) -> dict:
+def _presign_photo(eid: str, role: str, trusted: bool, device: str | None, note: str | None, ctype: str,
+                  ip_hash: str | None = None) -> dict:
     if ctype not in ("image/jpeg", "image/png"):
         raise HttpError(400, "photo must be JPEG or PNG")
     obs_id = new_id("o", 8)
@@ -353,7 +354,7 @@ def _presign_photo(eid: str, role: str, trusted: bool, device: str | None, note:
     key = f"photos/{eid}/{obs_id}.{ext}"
     at = now_ist().isoformat()
     store.put_observation({"eventId": eid, "sk": f"{at}#{obs_id}", "obsId": obs_id, "at": at, "s3Key": key,
-                           "uploaderRole": role, "trusted": trusted, "deviceHash": device,
+                           "uploaderRole": role, "trusted": trusted, "deviceHash": device, "ipHash": ip_hash,
                            "note": (note or "")[:200], "status": "uploading"})
     post = _s3.generate_presigned_post(Bucket=BUCKET, Key=key, Fields={"Content-Type": ctype},
                                        Conditions=[{"Content-Type": ctype}, ["content-length-range", 1, MAX_UPLOAD]],
@@ -400,7 +401,7 @@ def public_subscribe(event, b, eid, ctx=None):
     dev, iph = _device_hash(event, b), _ip_hash(event)
     recent = [r for r in store.recent_crowd(eid, 30) if r.get("type") == "_subscribe"]
     if (sum(1 for r in recent if r.get("deviceHash") == dev) >= 3
-            or sum(1 for r in recent if r.get("ipHash") == iph) >= 25
+            or sum(1 for r in recent if r.get("ipHash") == iph) >= 20
             or len(recent) >= 300):
         raise HttpError(429, "too many subscription requests — try again later")
     if any(r.get("emailHash") == sha(email.lower()) for r in recent):
@@ -450,11 +451,13 @@ def public_presign(event, b, eid, ctx=None):
     token = b.get("token")
     if token and token == ev.get("reporterToken"):
         return 200, _presign_photo(eid, "reporter", True, None, b.get("note"), b.get("contentType", "image/jpeg"))
-    dev = _device_hash(event, b)
+    dev, iph = _device_hash(event, b), _ip_hash(event)
     recent = [o for o in store.list_observations(eid, 25) if parse_iso(o["at"]) > now_ist() - timedelta(minutes=10)]
-    if sum(1 for o in recent if o.get("deviceHash") == dev) >= 2 or sum(1 for o in recent if not o.get("trusted")) >= 15:
+    if (sum(1 for o in recent if o.get("deviceHash") == dev) >= 2
+            or sum(1 for o in recent if o.get("ipHash") == iph) >= 4
+            or sum(1 for o in recent if not o.get("trusted")) >= 15):
         raise HttpError(429, "photo limit reached — try again in a few minutes")
-    return 200, _presign_photo(eid, "participant", False, dev, b.get("note"), b.get("contentType", "image/jpeg"))
+    return 200, _presign_photo(eid, "participant", False, dev, b.get("note"), b.get("contentType", "image/jpeg"), iph)
 
 
 def public_observation(_event, _b, eid, oid, ctx=None):

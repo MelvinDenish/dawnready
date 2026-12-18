@@ -203,3 +203,10 @@ def test_scores_discriminate_within_band():
     a = rules.evaluate(FB, env(pm25=95))["score"]
     b = rules.evaluate(FB, env(pm25=115))["score"]
     assert a > b and 35 <= b <= 69
+
+
+def test_hazy_but_markers_meet_activity_need():
+    walk = profiles.effective("yoga_walk")
+    g = {"visibility_class": "reduced", "trusted": True, "age_min": 3, "lower_bound_m": 100}
+    assert rules.evaluate(walk, env(), g)["decision"] == "GREEN"
+    assert rules.evaluate(FB, env(), g)["decision"] == "DELAY"   # football needs 300 m
