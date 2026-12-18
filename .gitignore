@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.build/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+.env.*
+!.env.example
+packaged.yaml
+*.zip
+.DS_Store
+frontend/.env.local
+scripts/.outputs.json

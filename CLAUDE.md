@@ -1,0 +1,59 @@
+# DawnReady: context for Claude sessions
+
+**Read this first in every new chat.**
+- Full plan: [docs/PLAN.md](docs/PLAN.md)
+- Original idea doc: [docs/PROPOSAL.md](docs/PROPOSAL.md)
+
+## What this is
+DawnReady is our **Winter Hacks 2026** entry (AWS Builder Center × WeMakeDevs). It's an outdoor-event readiness platform for foggy, smoggy Indian winter mornings. It gives one of four decisions: **GREEN / DELAY / STOP / REASSESS**. The decision comes from:
+- a deterministic rules engine
+- live Open-Meteo weather and air-quality data, with an estimated CPCB NAQI
+- an optional ground photo checked by Rekognition
+- crowd reports
+
+Around the decision it adds:
+- a Bedrock explanation and multilingual announcements
+- automatic EventBridge Scheduler checks
+- SNS and Polly communication
+- a public page that can be shared on WhatsApp
+
+## Hard constraints
+- **Deadline:** the form closes at **midnight IST, Sun Dec 20, 2026**. Our own cutoff is **Dec 20, 20:00 IST**. Claude's work is handed to the team by 18:00.
+- **Repo:** public repo `MelvinDenish/dawnready`. The repo's history must fall within the event dates (Dec 17–20), so commit often.
+- **Submission:** public repo, a YouTube demo **under 3 minutes**, and a writeup covering the problem, the build, where AWS fits, and **the AI tools used** (Claude Code). AWS must be *shown working in the video*.
+- **Safety principle:**
+  - Bedrock **never decides**. The rules engine decides and Bedrock explains, and its output is rejected if it contradicts the decision.
+  - Missing or stale environmental data gives REASSESS, never GREEN. A missing photo is fine: the result is labelled "forecast-only".
+  - An unverified (crowd) photo can only add caution.
+  - Never suggest masks or breathing exercises as a way to make strenuous exercise safe.
+- **No ground volunteer is required.** GroundCheck is an optional confidence booster. A photo can come from the organizer, a trusted reporter link, or the crowd.
+
+## Environment
+- **OS and shell:** Windows 11. The Bash tool is Git Bash.
+- **Toolchain:** Node 22, Python 3.14 locally. Lambdas run **python3.13** and use only the standard library plus boto3.
+- **AWS:**
+  - CLI **v1**. **No SAM CLI and no CDK.**
+  - IaC is `infra/template.yaml`, using the SAM transform, deployed with `aws cloudformation package` and `aws cloudformation deploy --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND` (see `scripts/deploy.sh`).
+  - Account 017851678997, IAM user `Melvindenish` (PowerUserAccess + IAMFullAccess), region **ap-south-1**.
+- **Bedrock:**
+  - The model is set by the env var `BEDROCK_MODEL_ID`.
+  - Primary is Claude Haiku via an inference profile, with Amazon Nova Lite as fallback, then deterministic template text as the last resort.
+
+## Layout
+- `backend/src/dawnready/`: the pure logic. `aqi`, `profiles`, `rules`, `vision`, `advisory`, `envdata`, `store`, `schedule`, `announce`.
+- `backend/src/handlers/`: the Lambda entry points. `api`, `assess`, `groundcheck`, `notifier`, `planner`, `copilot`.
+- `backend/tests/`: pytest. Run with `cd backend && python -m pytest`.
+- `infra/template.yaml`: Cognito, HTTP API, Lambdas, DynamoDB tables (Events with a stream, Assessments, Observations, CrowdReports, Announcements), S3, scheduler role.
+- `frontend/`: React, Vite, TS and Tailwind, hosted on Amplify (manual zip deploy via `scripts/deploy_frontend.sh`).
+- `docs/`: PLAN, PROPOSAL, ARCHITECTURE, DEMO_SCRIPT, SAFETY.
+
+## Tasks only the team can do
+- the Bedrock use-case form, if Anthropic models are gated
+- fog and clear venue photos
+- confirming the SNS email subscription
+- recording the video and uploading it to YouTube
+- Builder Center student verification
+- the submission form
+
+## Status log (update as you go)
+- 2026-12-18 23:15 IST: Phase 0 started. Docs saved, repo initialised.
