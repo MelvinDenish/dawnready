@@ -57,3 +57,8 @@ Around the decision it adds:
 
 ## Status log (update as you go)
 - 2026-12-18 23:15 IST: Phase 0 started. Docs saved, repo initialised.
+- 2026-12-19 00:15 IST — Backend LIVE in ap-south-1 (stack `dawnready`). Verified E2E: create event → 4 EventBridge checkpoints, scheduler fires assess Lambda, Rekognition GroundCheck (synthetic fog photo → DR-25 → STOP + Forecast≠Ground), DynamoDB Stream → notifier → Polly EN/HI + SNS email. Bedrock BLOCKED (account quota 0 / Anthropic form not submitted) → deterministic templates active; flips on automatically once access lands.
+  - Deploy: `bash scripts/deploy.sh [AppUrl]` (builds Lambda zip via scripts/build_lambda.py; outputs → scripts/.outputs.json)
+  - Smoke: `PYTHONIOENCODING=utf-8 python scripts/smoke.py --photo assets/samples/fog_dr25.jpg`
+  - Logs: `python scripts/logs.py <api|assess|groundcheck|notifier> [minutes]`
+  - Synthetic test photos: `python scripts/make_samples.py` → assets/samples/{clear_markers,haze_dr100,fog_dr25,dark}.jpg
