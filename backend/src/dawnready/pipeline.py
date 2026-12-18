@@ -158,6 +158,8 @@ def run(event_id: str, trigger: str, request_id: str | None = None, function_nam
     if ev.get("status") != result["decision"]:
         fields["previousStatus"] = ev.get("status")
         fields["statusChangedAt"] = at
+        if ev.get("override"):  # an override covers one specific decision, never a new one
+            fields["override"] = None
     store.update_event(event_id, fields)
     store.append_feed(event_id, {"type": "assessment", "trigger": trigger, "decision": result["decision"],
                                  "score": result["score"], "simulated": bool(simulate),
@@ -233,13 +235,13 @@ def window(ev: dict, first_hour: int = 4, last_hour: int = 11, activity: str | N
 
 
 def whatif(ev: dict, activity: str | None = None, start_iso: str | None = None,
-           sensitive: bool | None = None, intensity: str | None = None) -> dict:
+           sensitive: bool | None = None, intensity: str | None = None, raw: dict | None = None) -> dict:
     act = activity or ev["activity"]
     p = profiles.effective(act, intensity or (ev.get("intensity") if act == ev["activity"] else None),
                            ev.get("sensitive") if sensitive is None else sensitive, ev.get("durationMin"))
     v = primary_venue(ev)
     target = parse_iso(start_iso) if start_iso else assessment_target(ev)
-    snap = envdata.snapshot(envdata.fetch(v["lat"], v["lon"]), target)
+    snap = envdata.snapshot(raw or envdata.fetch(v["lat"], v["lon"]), target)
     r = rules.evaluate(p, snap, ground_input(ev["eventId"]), crowd_aggregate(ev["eventId"]), indoor=bool(v.get("indoor")))
     return {"activity": act, "label": p["label"], "target": target.isoformat(), "decision": r["decision"],
             "score": r["score"], "reasons": r["reasons"], "sensitive": p["sensitive"]}

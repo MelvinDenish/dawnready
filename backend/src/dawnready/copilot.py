@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import llm, pipeline, profiles, store
+from . import envdata, llm, pipeline, profiles, store
 from .util import parse_iso
 
 SYSTEM = """You are "Ask DawnReady", a co-pilot for an outdoor event organiser in India.
@@ -25,15 +25,17 @@ evaluations computed by the same deterministic engine). Rules:
 def _context(ev: dict) -> dict:
     latest = ev.get("latest") or {}
     win = pipeline.window(ev)
+    v = pipeline.primary_venue(ev)
+    raw = envdata.fetch(v["lat"], v["lon"])  # one fetch shared by every what-if
     alts = []
     for act in ("yoga_walk", "football", "marathon", "cricket", "cycling"):
         if act != ev["activity"]:
             try:
-                alts.append(pipeline.whatif(ev, activity=act))
+                alts.append(pipeline.whatif(ev, activity=act, raw=raw))
             except Exception:  # noqa: BLE001
                 pass
     try:
-        alts.append(pipeline.whatif(ev, sensitive=not ev.get("sensitive")))
+        alts.append(pipeline.whatif(ev, sensitive=not ev.get("sensitive"), raw=raw))
     except Exception:  # noqa: BLE001
         pass
     return {"event": {k: ev.get(k) for k in ("name", "activity", "intensity", "startTime", "durationMin",

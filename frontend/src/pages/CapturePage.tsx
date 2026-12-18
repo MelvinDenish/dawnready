@@ -20,7 +20,7 @@ export default function CapturePage() {
           <h1 className="display mt-6 text-3xl font-bold">GroundCheck</h1>
           <p className="mt-1 text-slate-ink">{q.data.event.name}, {dateTime(q.data.event.startTime)}</p>
           <p className="mt-2 flex items-center gap-2 text-sm">Current status <StatusPill status={q.data.event.status} small /></p>
-          <p className="mt-4 rounded-xl bg-white p-3 text-sm">{token ? 'You are a trusted reporter for this event. Your photo is treated as verified ground evidence.' : 'Your photo will be marked as a participant photo (unverified).'}</p>
+          <p className="mt-4 rounded-xl bg-white p-3 text-sm">{token ? 'You opened the organiser’s reporter link. If the link is current, your photo counts as verified ground evidence; the result below shows how it was treated.' : 'Your photo will be marked as a participant photo (unverified).'}</p>
           <div className="mt-6"><Capture eventId={id} mode={token ? 'reporter' : 'participant'} token={token} /></div>
           <Link to={`/e/${id}`} className="mt-8 inline-block font-semibold underline">See the event status page</Link>
         </>
