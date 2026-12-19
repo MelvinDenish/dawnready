@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Plus, X } from 'lucide-react'
 import { api } from '../lib/api'
 import type { EventItem, ProfileInfo, Venue } from '../lib/types'
-import { istLocalToIso } from '../lib/format'
+import { istLocalToIso, isoToIstLocal } from '../lib/format'
 import Shell from '../components/Shell'
 import MapPicker from '../components/MapPicker'
 import { Button, ErrorNote, Field, inputCls } from '../components/ui'
@@ -63,7 +63,7 @@ export default function NewEvent() {
         {step === 0 && (
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2"><Field label="Event name"><input className={inputCls} value={name} onChange={e => setName(e.target.value)} placeholder="Inter-college football, semi-finals" maxLength={80} /></Field></div>
-            <Field label="Start (IST)" hint="DawnReady checks 3 h, 60 min and 30 min before, and at the start."><input className={inputCls} type="datetime-local" value={start} onChange={e => setStart(e.target.value)} /></Field>
+            <Field label="Start (IST)" hint="Within the next 6 days (the air-quality forecast limit). DawnReady checks 3 h, 60 min and 30 min before, and at the start."><input className={inputCls} type="datetime-local" value={start} min={isoToIstLocal(new Date().toISOString())} max={isoToIstLocal(new Date(Date.now() + 6 * 86400000).toISOString())} onChange={e => setStart(e.target.value)} /></Field>
             <Field label="Duration (minutes)"><input className={inputCls} type="number" min={15} max={600} value={duration} onChange={e => setDuration(+e.target.value)} /></Field>
           </div>
         )}

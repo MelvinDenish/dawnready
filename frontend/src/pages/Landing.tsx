@@ -26,7 +26,7 @@ const AWS = [
   ['Amazon EventBridge Scheduler', 'runs every check on time, in IST'],
   ['AWS Lambda', 'fetches data, applies the rules, analyses photos'],
   ['Amazon Rekognition', 'reads distance markers and fog in ground photos'],
-  ['Amazon Bedrock', 'explains decisions and drafts multilingual announcements'],
+  ['Amazon Bedrock', 'integrated to explain decisions and translate announcements; every output is checked against the rules'],
   ['Amazon Polly', 'turns announcements into Hindi and English audio'],
   ['Amazon SNS', 'emails participants when the status changes'],
   ['Amazon DynamoDB + Streams', 'keeps every assessment; status changes trigger alerts'],

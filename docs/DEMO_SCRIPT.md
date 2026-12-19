@@ -8,11 +8,7 @@ The judges see only the video, so every scene shows AWS doing real work.
 
 ## Before recording (about 15 minutes)
 
-1. **Fresh demo data.** The seeded events expire after their start time. On the recording day, run:
-   ```bash
-   python scripts/seed_demo.py        # new "Inter-College Football Finals" (Delhi) + "Marina Dawn 5K" for tomorrow 6 AM
-   python scripts/deploy_frontend.py  # the landing page now shows the new live demo event
-   ```
+1. **Demo data is always fresh.** Every day at 12:00 IST an EventBridge schedule (`dawnready-roll-demo`) moves the two demo events, *Inter-College Football Finals* (Delhi) and *Marina Dawn 5K* (Chennai), to the next morning and reassesses them. You don't need to re-seed. To record your own wizard run, create a new event during recording; don't edit the demo ones.
 2. **Sign in** at https://main.d2cmngpdsjbqtz.amplifyapp.com/login as `demo-organiser@dawnready.app`. The password is in `scripts/.secrets.json`. Alternatively, sign up with your own email (the code arrives by email).
 3. **Subscribe a team inbox for the email shot.** On the demo event's public page, subscribe a team inbox under *Get updates*, then click **Confirm subscription** in the AWS email.
 4. **Have a fog photo ready:**
@@ -40,7 +36,7 @@ The judges see only the video, so every scene shows AWS doing real work.
 | **1:50–2:05** | **Start window** tab | Show the heat strip (venue × hour) and the recommendation; hover a cell | "Should they move it? The planner runs the same rules for every hour and venue, including the indoor backup, and only recommends a change when it's clearly better." |
 | **2:05–2:25** | **Announce** tab | Switch EN, then हिन्दी, then தமிழ். Click **Play Hindi (Polly)**, then **Send on WhatsApp** | "When the status changes, a **DynamoDB Stream** triggers our notifier. It writes the announcement in English, Hindi and Tamil, voices it with **Amazon Polly** for the PA system, and emails every subscriber through **Amazon SNS**." Play 2 seconds of the Hindi audio. |
 | **2:25–2:40** | Phone: public page | Show the Stop status, "What you should do", the crowd-report buttons, then flash the email inbox | "Participants just open the link from WhatsApp. No app, no login. They see what to do, can report fog getting worse, and get an email the moment anything changes." |
-| **2:40–2:50** | README architecture diagram, or the landing page's *Built on AWS* list | Hold on screen | "Cognito, API Gateway, Lambda, DynamoDB, EventBridge, S3, Rekognition, Polly, SNS, Bedrock, Amplify and CloudWatch. DawnReady: know before the starting line." |
+| **2:40–2:50** | README architecture diagram, or the landing page's *Built on AWS* list | Hold on screen | "Cognito, API Gateway, Lambda, DynamoDB, EventBridge, S3, Rekognition, Polly, SNS, Amplify and CloudWatch. DawnReady: know before the starting line." Add "…and Bedrock" **only** if Bedrock is live on camera. |
 
 **If Bedrock is approved before recording:**
 1. Regenerate the announcement on camera.

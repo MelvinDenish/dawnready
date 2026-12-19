@@ -245,3 +245,22 @@ def whatif(ev: dict, activity: str | None = None, start_iso: str | None = None,
     r = rules.evaluate(p, snap, ground_input(ev["eventId"]), crowd_aggregate(ev["eventId"]), indoor=bool(v.get("indoor")))
     return {"activity": act, "label": p["label"], "target": target.isoformat(), "decision": r["decision"],
             "score": r["score"], "reasons": r["reasons"], "sensitive": p["sensitive"]}
+
+
+def roll_demo(event_ids: list[str]) -> list[dict]:
+    """Move each demo event to the next morning (same clock time), reschedule its checks and reassess."""
+    out, now = [], now_ist()
+    for eid in event_ids:
+        ev = store.get_event(eid)
+        if not ev:
+            continue
+        old = parse_iso(ev["startTime"]).astimezone(IST)
+        nxt = (now + timedelta(days=1)).replace(hour=old.hour, minute=old.minute, second=0, microsecond=0)
+        schedule.delete_for(eid)
+        sch = schedule.create_checkpoints(eid, nxt.isoformat())
+        store.update_event(eid, {"startTime": nxt.isoformat(), "schedules": sch, "override": None,
+                                 "followupAt": None, "status": ev.get("status") if ev.get("status") != "CANCELLED" else "SCHEDULED"})
+        store.append_feed(eid, {"type": "edit", "text": f"Demo rolled forward to {nxt.strftime('%d %b, %I:%M %p')}"})
+        a = run(eid, "scheduled:roll", function_name="assess")
+        out.append({"eventId": eid, "startTime": nxt.isoformat(), "decision": a["decision"] if a else None})
+    return out

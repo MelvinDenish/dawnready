@@ -46,7 +46,7 @@ def haversine_km(lat1, lon1, lat2, lon2) -> float:
     return 2 * r * math.asin(math.sqrt(a))
 
 
-def fetch(lat: float, lon: float, days: int = 3) -> dict:
+def fetch(lat: float, lon: float, days: int = 7) -> dict:
     """Fetch hourly weather + air-quality series for a venue (parallel)."""
     common = {"latitude": round(lat, 4), "longitude": round(lon, 4), "timezone": "Asia/Kolkata",
               "forecast_days": days, "past_days": 1}

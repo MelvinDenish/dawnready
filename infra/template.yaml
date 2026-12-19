@@ -20,6 +20,10 @@ Parameters:
     Type: String
   CodeKey:
     Type: String
+  DemoEventIds:
+    Type: String
+    Default: akgd2wdc,5dkr9qen
+    Description: Public demo events rolled forward to the next morning every day at 12:00 IST
   BedrockEnabled:
     Type: String
     Default: "true"
@@ -50,6 +54,7 @@ Globals:
         BEDROCK_MODEL_IDS: !Ref BedrockModelIds
         BEDROCK_REGION: !Ref BedrockRegion
         BEDROCK_ENABLED: !Ref BedrockEnabled
+        DEMO_EVENT_IDS: !Ref DemoEventIds
 
 Resources:
   # ------------------------------------------------------------------ auth
@@ -191,6 +196,20 @@ Resources:
                 Resource:
                   - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-assess
                   - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-assess:*
+
+  DemoRollSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${AWS::StackName}-roll-demo
+      GroupName: !Ref ScheduleGroup
+      Description: Keeps the public demo events pointed at the next dawn
+      ScheduleExpression: cron(0 12 * * ? *)
+      ScheduleExpressionTimezone: Asia/Kolkata
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-assess
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"rollDemo": true}'
 
   # ------------------------------------------------------------------ permissions
   AppPolicy:

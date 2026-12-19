@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 
 from dawnready import pipeline
 
@@ -12,6 +13,11 @@ log.setLevel(logging.INFO)
 
 def handler(event, context):
     log.info("assess invoked: %s", json.dumps(event)[:500])
+    if event.get("rollDemo"):
+        ids = [i.strip() for i in os.environ.get("DEMO_EVENT_IDS", "").split(",") if i.strip()]
+        res = pipeline.roll_demo(ids)
+        log.info("demo rolled: %s", res)
+        return {"ok": True, "rolled": res}
     event_id = event.get("eventId")
     if not event_id:
         return {"ok": False, "error": "eventId required"}
