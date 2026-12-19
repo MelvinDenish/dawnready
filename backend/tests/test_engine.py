@@ -210,3 +210,17 @@ def test_hazy_but_markers_meet_activity_need():
     g = {"visibility_class": "reduced", "trusted": True, "age_min": 3, "lower_bound_m": 100}
     assert rules.evaluate(walk, env(), g)["decision"] == "GREEN"
     assert rules.evaluate(FB, env(), g)["decision"] == "DELAY"   # football needs 300 m
+
+
+def test_announcement_canonicalised_and_contradictions_caught():
+    from dawnready import announce, advisory
+    t = announce.canonicalise("✅ GREEN: Smoke Test is OFF due to air", "STOP")
+    assert t.startswith("⛔ ") and "GREEN" not in t
+    assert announce.contradicts("⛔ The match is on HOLD", "STOP")
+    assert not announce.contradicts("⛔ The match will not start", "STOP")
+    ok = {"decision": "STOP", "summary": "Do not start.", "reasons": ["x"], "organizerChecklist": ["a", "b", "c"],
+          "participantChecklist": ["a", "b"], "sensitiveNote": "n"}
+    assert advisory.validate(ok, "STOP") == []
+    assert advisory.validate({**ok, "summary": "Status GREEN, go ahead"}, "STOP")
+    assert advisory.validate({**ok, "decision": "GREEN"}, "STOP")
+    assert advisory.validate({**ok, "participantChecklist": ["Wear a mask and it is safe", "b"]}, "STOP")

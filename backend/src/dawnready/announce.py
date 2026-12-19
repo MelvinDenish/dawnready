@@ -1,6 +1,8 @@
 """Multilingual participant announcements (EN / HI / TA) + Amazon Polly audio."""
 from __future__ import annotations
 
+import re
+
 from . import llm
 from .util import parse_iso
 
@@ -75,6 +77,30 @@ def template(event: dict, result: dict, link: str, next_check: str | None) -> di
     return out
 
 
+EMOJI = {"GREEN": "✅", "DELAY": "⏸️", "STOP": "⛔", "REASSESS": "🔄"}
+_STATUS_WORDS = {"GREEN": ["GREEN", "GO"], "DELAY": ["DELAY", "HOLD", "ON HOLD"], "STOP": ["STOP"],
+                 "REASSESS": ["REASSESS", "RECHECK"]}
+_EMOJI_RE = re.compile(r"^[\s✅⏸️⛔🔄\u2705\u23F8\uFE0F\u26D4\U0001F504]+")
+_LABEL_RE = re.compile(r"^(GREEN|DELAY|STOP|REASSESS|GO|HOLD|RECHECK)\s*[:\-–—]\s*", re.IGNORECASE)
+
+
+def canonicalise(text: str, decision: str) -> str:
+    """Drop any status emoji/label the model wrote and prefix the one the rules engine decided."""
+    t = _LABEL_RE.sub("", _EMOJI_RE.sub("", text.strip()))
+    return f"{EMOJI[decision]} {t}"
+
+
+def contradicts(text: str, decision: str) -> bool:
+    """True if the text names a different decision (e.g. 'GREEN' in a STOP announcement)."""
+    up = text.upper()
+    if any(e in text for d, e in EMOJI.items() if d != decision):
+        return True
+    for d, words in _STATUS_WORDS.items():
+        if d != decision and any(re.search(rf"\b{w}\b", up) for w in words if w != "GO"):
+            return True
+    return False
+
+
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -86,7 +112,7 @@ SCHEMA = {
 SYSTEM = """You write short WhatsApp announcements for participants of an outdoor event in India.
 The readiness decision is FINAL and comes from a rules engine — state it clearly, never soften or change it.
 Write three versions: English (en), Hindi in Devanagari (hi) and Tamil in Tamil script (ta).
-Each: max 3 sentences, start with the status emoji (✅ GREEN, ⏸️ DELAY, ⛔ STOP, 🔄 REASSESS), mention the event name,
+Each: max 3 sentences. Do NOT write any status emoji or status label (DawnReady adds it). Mention the event name,
 the planned time, the main reason in plain words, and what participants should do now. Do NOT include the link.
 No medical advice; never say masks make exercise safe."""
 
@@ -102,9 +128,13 @@ def generate(event: dict, result: dict, advisory: dict, link: str, next_check: s
         r = llm.call_tool(SYSTEM, json.dumps(ctx, ensure_ascii=False), "write_announcements", SCHEMA,
                           "Return the three-language announcement.", max_tokens=900)
         out = r["input"]
-        if out.get("decision") != result["decision"] or any(not out.get(l) for l in LANGS):
+        d = result["decision"]
+        if out.get("decision") != d or any(not out.get(l) for l in LANGS):
             return {"texts": base, "source": "template", "bedrockRejected": "decision mismatch or missing language"}
-        texts = {l: f"{out[l].strip()}\n{_LINK[l].format(link=link)}" for l in LANGS}
+        texts = {l: canonicalise(out[l], d) for l in LANGS}
+        if any(contradicts(texts[l], d) for l in LANGS) or re.search(r"mask|breathing exercise", " ".join(texts.values()), re.I):
+            return {"texts": base, "source": "template", "bedrockRejected": "announcement text contradicted the decision"}
+        texts = {l: f"{texts[l]}\n{_LINK[l].format(link=link)}" for l in LANGS}
         return {"texts": texts, "source": "bedrock", "modelId": r["modelId"], "latencyMs": r["latencyMs"]}
     except Exception as e:  # noqa: BLE001
         return {"texts": base, "source": "template", "bedrockError": str(e)[:300]}

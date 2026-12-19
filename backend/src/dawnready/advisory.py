@@ -35,6 +35,9 @@ produce practical, activity-specific checklists. Hard rules:
   in polluted air. Never give medical diagnoses or dosing advice.
 - For STOP: advise postponing, relocating indoors or cancelling — not "proceed carefully".
 - Keep items short (max ~14 words), concrete and specific to the activity.
+- Start from the baseline checklists in the context: keep every baseline item's meaning (you may reword it),
+  then add up to 2 activity-specific items. Never drop "do not travel" / "wait before leaving" type items.
+- Do not mention any decision other than the one given (no "GREEN" text in a STOP advisory).
 """
 
 _BANNED = [
@@ -66,6 +69,10 @@ def validate(out: dict, decision: str) -> list[str]:
     for pat in _BANNED:
         if re.search(pat, blob):
             errs.append(f"unsafe content: /{pat}/")
+    others = {"GREEN": ["GREEN"], "DELAY": ["DELAY", "ON HOLD"], "STOP": ["STOP"], "REASSESS": ["REASSESS"]}
+    for d, words in others.items():
+        if d != decision and any(re.search(rf"\b{w}\b", out["summary"].upper()) for w in words):
+            errs.append(f"summary names a different decision ({d})")
     if decision in ("DELAY", "STOP", "REASSESS"):
         for pat in _UNSAFE_FOR_HOLD:
             if re.search(pat, out["summary"].lower()):
@@ -136,6 +143,8 @@ def _context(event: dict, profile: dict, result: dict, env: dict | None) -> str:
                                               "precip_mm", "pm25", "pm10")} | {"aqi": (env.get("aqi") or {}).get("aqi"),
                                                                                   "aqiCategory": (env.get("aqi") or {}).get("category")},
         "activityContext": profile.get("why"),
+        "baselineOrganizerChecklist": template(event, profile, result)["organizerChecklist"],
+        "baselineParticipantChecklist": template(event, profile, result)["participantChecklist"],
     }
     return ("Write the advisory for this assessment by calling the tool.\n\n"
             + json.dumps(ctx, ensure_ascii=False, default=str))

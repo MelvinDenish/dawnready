@@ -131,8 +131,8 @@ def _validate_event(b: dict, partial: bool = False) -> dict:
             st = parse_iso(b["startTime"])
         except Exception as e:  # noqa: BLE001
             raise HttpError(400, "startTime must be ISO-8601") from e
-        if st < now_ist() - timedelta(hours=12) or st > now_ist() + timedelta(days=6):
-            raise HttpError(400, "Pick a start within the next 6 days — that is as far as the air-quality forecast reaches")
+        if st < now_ist() - timedelta(hours=12) or st > now_ist() + timedelta(days=4):
+            raise HttpError(400, "Pick a start within the next 4 days — that is as far as the air-quality forecast reliably reaches")
         out["startTime"] = st.isoformat()
     if not partial or "venues" in b:
         vs = b.get("venues") or []

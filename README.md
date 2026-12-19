@@ -40,7 +40,11 @@ Safety decisions must be traceable, so **Amazon Bedrock never makes the decision
 - Every model response is validated. It is **rejected** if the decision differs from the rules engine's, or if it contains unsafe advice (for example "masks make it safe" or breathing exercises).
 - A deterministic template then takes over. Missing data is never treated as safe: it gives **Recheck**, never Go.
 
-> **Bedrock availability:** the integration is complete and deployed (`dawnready/llm.py`, `advisory.py`, `announce.py`, `copilot.py`). On our new AWS account, Bedrock model access (Anthropic use-case form and on-demand token quota) was still pending approval during the hackathon. The app therefore runs on its validated deterministic fallback, and the AWS Trace panel states which path wrote each explanation. Once access is granted, it switches over with no code change.
+> **Models:**
+> - Bedrock runs through APAC cross-region inference profiles, in this order: **Claude Haiku 4.5**, then **Amazon Nova Pro**, then **Amazon Nova Lite**, then a deterministic template.
+> - On our new AWS account the Anthropic use-case approval was still pending during the hackathon, so the live app is currently served by **Amazon Nova Pro and Nova Lite**.
+> - The AWS Trace panel shows which model, or the template, wrote each explanation.
+> - The validator also strips any status emoji or label the model writes and rejects text that names a different decision. During testing it caught a model announcing "✅ GREEN" for a STOP.
 
 ## Architecture
 
@@ -106,7 +110,7 @@ python scripts/gen_frontend_config.py        # writes frontend/src/aws-config.js
 python scripts/deploy_frontend.py            # builds + deploys to Amplify Hosting
 bash scripts/deploy.sh https://<your-amplify-url>   # point share links at the site
 cd frontend && npm install && npm run dev    # local UI against the deployed API
-cd backend && python -m pytest               # 36 engine tests
+cd backend && python -m pytest               # 37 engine + safety tests
 python scripts/smoke.py --photo assets/samples/fog_dr25.jpg   # live end-to-end check
 ```
 

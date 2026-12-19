@@ -12,7 +12,7 @@ Parameters:
     Description: Public URL of the frontend (used in share links and announcements)
   BedrockModelIds:
     Type: String
-    Default: in.anthropic.claude-haiku-4-5-20251001-v1:0,global.anthropic.claude-haiku-4-5-20251001-v1:0,apac.amazon.nova-lite-v1:0
+    Default: in.anthropic.claude-haiku-4-5-20251001-v1:0,apac.amazon.nova-pro-v1:0,apac.amazon.nova-lite-v1:0
   BedrockRegion:
     Type: String
     Default: ap-south-1
