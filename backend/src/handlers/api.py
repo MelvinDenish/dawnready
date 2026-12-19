@@ -445,9 +445,16 @@ def add_subscribers(event, b, eid, ctx=None):
     if len(emails) > 50:
         raise HttpError(400, "add at most 50 addresses at a time")
     existing = {x["email"].lower() for x in _subscriptions(ev["snsTopicArn"]) if x["status"] != "deleted"}
-    new = [e for e in emails if e not in existing]
+    invited_today = [r for r in store.recent_crowd(eid, 24 * 60) if r.get("type") == "_invite"]
+    recent_hashes = {r.get("emailHash") for r in invited_today}
+    new = [e for e in emails if e not in existing and sha(e) not in recent_hashes]
+    if len(invited_today) + len(new) > 200:
+        raise HttpError(429, "Invitation limit reached for today (200 per event). Share the public page so people can subscribe themselves.")
     for e in new:
         _sns.subscribe(TopicArn=ev["snsTopicArn"], Protocol="email", Endpoint=e)
+        at = now_ist().isoformat()
+        store.put_crowd({"eventId": eid, "sk": f"{at}#{new_id('', 6)}", "at": at, "type": "_invite",
+                         "emailHash": sha(e), "ttl": int((now_ist() + timedelta(hours=26)).timestamp())})
     store.append_feed(eid, {"type": "subscribe", "text": f"Organiser invited {len(new)} email subscriber(s)"})
     return 200, {"invited": len(new), "alreadySubscribed": len(emails) - len(new)}
 
