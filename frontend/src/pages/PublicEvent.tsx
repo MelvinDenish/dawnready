@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Camera, MessageCircle } from 'lucide-react'
 import CalendarMenu from '../components/CalendarMenu'
+import { useAtmosphere } from '../components/Atmosphere'
 import { api } from '../lib/api'
 import type { EventItem } from '../lib/types'
 import { meta } from '../lib/status'
@@ -28,6 +29,7 @@ export default function PublicEvent() {
   const [email, setEmail] = useState('')
   const [showCapture, setShowCapture] = useState(false)
   const q = useQuery({ queryKey: ['public', id], refetchInterval: 20000, queryFn: () => api<{ event: EventItem }>(`/public/events/${id}`) })
+  useAtmosphere(q.data?.event.status)
   const sub = useMutation({ mutationFn: () => api<{ message: string }>(`/public/events/${id}/subscribe`, { body: { email } }) })
   const report = useMutation({ mutationFn: (type: string) => api<{ reassessed?: string }>(`/public/events/${id}/reports`, { body: { type, deviceId: deviceId() } }) })
 
@@ -40,7 +42,7 @@ export default function PublicEvent() {
 
   return (
     <div className="mx-auto max-w-2xl px-3 pb-16 pt-3 sm:px-5">
-      <div className="mb-3 flex items-center justify-between px-1"><Logo /><span className="text-xs text-slate-ink">Updates every 20 seconds</span></div>
+      <div className="mb-3 flex items-center justify-between px-1"><Logo /><span className="text-xs text-ink/70">Updates every 20 seconds</span></div>
       <StatusHero status={ev.status} latest={latest} size="md" title={ev.name}
         subtitle={<>{ev.profile?.label} at {ev.venues[0]?.name}<br />{dateTime(ev.startTime)}, starts {relative(ev.startTime)}</>} />
 

@@ -1,3 +1,4 @@
+import { useAtmosphere } from '../components/Atmosphere'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { QRCodeSVG } from 'qrcode.react'
@@ -9,6 +10,7 @@ import { Button, Spinner } from '../components/ui'
 export default function Poster() {
   const { id = '' } = useParams()
   const q = useQuery({ queryKey: ['public', id], queryFn: () => api<{ event: EventItem }>(`/public/events/${id}`) })
+  useAtmosphere('none')
   if (!q.data) return <Spinner />
   const ev = q.data.event
   const url = `${location.origin}/e/${id}`

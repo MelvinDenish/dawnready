@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { LayoutList, LogOut, Plus } from 'lucide-react'
 import { currentEmail, signOut } from '../lib/auth'
@@ -15,10 +15,11 @@ export function Logo({ light }: { light?: boolean }) {
 
 export default function Shell({ children, wide }: { children: ReactNode; wide?: boolean }) {
   const nav = useNavigate()
+  const loc = useLocation()
   const me = useQuery({ queryKey: ['me'], queryFn: currentEmail })
   return (
     <div className="min-h-screen">
-      <header className="no-print border-b border-ink/10 bg-fog/90 backdrop-blur">
+      <header className="no-print sticky top-0 z-30 border-b border-white/50 bg-white/45 backdrop-blur-md">
         <div className={`mx-auto flex items-center justify-between gap-4 px-4 py-3 sm:px-6 ${wide ? 'max-w-6xl' : 'max-w-5xl'}`}>
           <Logo />
           <nav className="flex items-center gap-1 whitespace-nowrap text-sm">
@@ -31,7 +32,7 @@ export default function Shell({ children, wide }: { children: ReactNode; wide?: 
                 <button aria-label="Sign out" className="inline-flex items-center rounded-lg px-2.5 py-1.5 text-slate-ink hover:bg-ink/5" onClick={async () => { await signOut(); nav('/'); location.reload() }}>
                   <LogOut className="h-4 w-4 sm:hidden" aria-hidden /><span className="hidden sm:inline">Sign out</span></button>
               </>
-            ) : <Link to="/login" className="rounded-lg bg-ink px-3 py-1.5 font-semibold text-white">Sign in</Link>}
+            ) : loc.pathname !== '/login' ? <Link to="/login" className="rounded-lg bg-ink px-3 py-1.5 font-semibold text-white">Sign in</Link> : null}
           </nav>
         </div>
       </header>

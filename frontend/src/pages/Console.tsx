@@ -21,6 +21,7 @@ import Copilot from '../components/Copilot'
 import HistoryChart from '../components/HistoryChart'
 import { Button, ErrorNote, Section, Spinner, inputCls } from '../components/ui'
 import { useTech } from '../lib/tech'
+import { useAtmosphere } from '../components/Atmosphere'
 
 const TABS = [
   ['overview', 'Overview'], ['window', 'Start window'], ['ground', 'GroundCheck'], ['announce', 'Announce'],
@@ -37,6 +38,7 @@ export default function Console() {
     queryKey: ['event', id], refetchInterval: 15000,
     queryFn: () => api<{ event: EventItem; links: Links }>(`/events/${id}`),
   })
+  useAtmosphere(evq.data?.event.status)
   const hist = useQuery({ queryKey: ['history', id, evq.data?.event.updatedAt], enabled: !!evq.data, queryFn: () => api<{ assessments: Assessment[] }>(`/events/${id}/history`) })
   const reassess = useMutation({
     mutationFn: (simulate?: Record<string, number | boolean>) => api(`/events/${id}/reassess`, { body: simulate ? { simulate } : {} }),
@@ -72,14 +74,14 @@ export default function Console() {
         <div className="mt-4 rounded-2xl bg-hold/20 p-4 text-sm"><strong>Organiser override</strong> on {meta(ev.override.fromStatus).word}: "{ev.override.reason}". Shown publicly on the event page.</div>
       )}
 
-      <nav className="no-print sticky top-0 z-20 -mx-4 mt-6 bg-fog/95 backdrop-blur sm:mx-0" aria-label="Event sections">
+      <nav className="no-print sticky top-[57px] z-20 -mx-4 mt-6 bg-white/50 backdrop-blur-md sm:mx-0 sm:rounded-xl sm:px-1" aria-label="Event sections">
         <div className="flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden">
           {TABS.filter(([k]) => tech || k !== 'aws').map(([k, label]) => (
             <button key={k} onClick={e => { setTab(k); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }} aria-current={tab === k}
               className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold ${tab === k ? 'bg-ink text-white' : 'text-ink hover:bg-ink/5'}`}>{label}</button>
           ))}
         </div>
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-fog to-transparent sm:hidden" aria-hidden />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white/80 to-transparent sm:hidden" aria-hidden />
       </nav>
 
       <div className="mt-6 space-y-10">

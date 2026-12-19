@@ -6,12 +6,14 @@ import { dateTime } from '../lib/format'
 import Capture from '../components/Capture'
 import { Logo } from '../components/Shell'
 import { StatusPill, Spinner } from '../components/ui'
+import { useAtmosphere } from '../components/Atmosphere'
 
 export default function CapturePage() {
   const { id = '' } = useParams()
   const [sp] = useSearchParams()
   const token = sp.get('t') ?? undefined
   const q = useQuery({ queryKey: ['public', id], queryFn: () => api<{ event: EventItem }>(`/public/events/${id}`) })
+  useAtmosphere(q.data?.event.status)
   return (
     <div className="mx-auto max-w-xl px-4 py-5">
       <Logo />

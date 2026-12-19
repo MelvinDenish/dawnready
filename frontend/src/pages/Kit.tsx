@@ -1,8 +1,10 @@
+import { useAtmosphere } from '../components/Atmosphere'
 import { Button } from '../components/ui'
 
 const MARKERS = [25, 50, 100, 200]
 
 export default function Kit() {
+  useAtmosphere('none')
   return (
     <div className="mx-auto max-w-4xl bg-white p-8 text-ink print:p-0">
       <div className="no-print mb-6 flex items-center justify-between"><h1 className="display text-3xl font-bold">Marker kit</h1><Button onClick={() => print()}>Print kit</Button></div>

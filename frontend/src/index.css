@@ -17,8 +17,10 @@
 }
 
 html { -webkit-text-size-adjust: 100%; }
+#root { isolation: isolate; min-height: 100vh; }
 body {
-  @apply bg-fog text-ink font-sans antialiased;
+  @apply text-ink font-sans antialiased;
+  background: #EEF1F4;
   font-feature-settings: "ss01", "cv11";
 }
 h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em; }

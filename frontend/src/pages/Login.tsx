@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { confirmSignUp, currentEmail, resendSignUpCode, signIn, signUp } from '../lib/auth'
-import Snowfall from '../components/Snowfall'
 import Shell from '../components/Shell'
 import { Button, ErrorNote, Field, inputCls } from '../components/ui'
 
@@ -30,10 +29,8 @@ export default function Login() {
 
   return (
     <Shell>
-      <div className="relative -mx-4 -mt-6 overflow-hidden px-4 pt-6 sm:-mx-6 sm:-mt-8 sm:px-6 sm:pt-8" style={{ background: 'linear-gradient(180deg,#CFE2F2 0%,#E3EDF6 55%,#EEF1F4 100%)' }}>
-      <Snowfall density={0.00009} />
-      <div className="relative mx-auto max-w-md pb-16 pt-6">
-        <h1 className="display text-3xl font-bold sm:text-4xl">{mode === 'up' ? 'Create an organiser account' : mode === 'confirm' ? 'Confirm your email' : 'Sign in to plan events'}</h1>
+      <div className="mx-auto max-w-md rounded-3xl border border-white/70 bg-white/80 p-6 shadow-[0_30px_60px_-35px_rgba(28,33,66,.45)] backdrop-blur sm:mt-6 sm:p-8">
+        <h1 className="display text-3xl font-bold">{mode === 'up' ? 'Create an organiser account' : mode === 'confirm' ? 'Confirm your email' : 'Sign in to plan events'}</h1>
         <p className="mt-2 text-slate-ink">{mode === 'confirm' ? `We sent a 6-digit code to ${email}.` : 'Participants never need an account. They just open your event link.'}</p>
         <form className="mt-8 space-y-4" onSubmit={e => {
           e.preventDefault()
@@ -59,7 +56,6 @@ export default function Login() {
           {mode === 'up' && <button className="underline" onClick={() => setMode('in')}>Already have an account? Sign in</button>}
           {mode === 'confirm' && <button className="underline" onClick={() => run(async () => { await resendSignUpCode({ username: email }) })}>Send the code again</button>}
         </div>
-      </div>
       </div>
     </Shell>
   )

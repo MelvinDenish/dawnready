@@ -140,7 +140,7 @@ export default function NewEvent() {
           </div>
         )}
 
-        <div className="sticky bottom-0 -mx-4 mt-8 flex gap-2 border-t border-ink/10 bg-fog/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0">
+        <div className="sticky bottom-0 -mx-4 mt-8 flex gap-2 border-t border-white/60 bg-white/70 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0">
           {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}>Back</Button>}
           {step < 3 ? <Button disabled={!valid[step]} onClick={() => setStep(step + 1)}>Continue</Button>
             : <Button disabled={!valid.every(Boolean)} busy={create.isPending} onClick={() => create.mutate()}>Create event and run first check</Button>}

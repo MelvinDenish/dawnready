@@ -6,7 +6,7 @@ import type { EventItem, Latest } from '../lib/types'
 import { relative, time } from '../lib/format'
 import StatusHero from '../components/StatusHero'
 import { Logo } from '../components/Shell'
-import Snowfall from '../components/Snowfall'
+import { currentEmail } from '../lib/auth'
 
 const DEMO_ID = (cfg as { demoEventId?: string }).demoEventId
 
@@ -42,14 +42,19 @@ export default function Landing() {
   const demo = useQuery({ queryKey: ['public', DEMO_ID], enabled: !!DEMO_ID, refetchInterval: 60000,
     queryFn: () => api<{ event: EventItem }>(`/public/events/${DEMO_ID}`) })
   const ev = demo.data?.event
+  const me = useQuery({ queryKey: ['me'], queryFn: currentEmail })
   return (
     <div className="min-h-screen">
-      <div className="relative overflow-hidden" style={{ background: 'linear-gradient(180deg,#C9DEF0 0%,#DCE9F5 45%,#EEF1F4 100%)' }}>
-      <Snowfall />
+      <div className="relative">
       <header className="relative mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <Logo />
-        <nav className="flex gap-1 text-sm">
-          <Link to="/login" className="rounded-lg px-3 py-1.5 font-semibold hover:bg-ink/5">Sign in</Link>
+        <nav className="flex items-center gap-1 whitespace-nowrap text-sm">
+          {me.data ? (
+            <>
+              <span className="hidden px-2 text-slate-ink md:inline">Signed in as {me.data}</span>
+              <Link to="/dashboard" className="rounded-lg px-3 py-1.5 font-semibold hover:bg-ink/5">My events</Link>
+            </>
+          ) : <Link to="/login" className="rounded-lg px-3 py-1.5 font-semibold hover:bg-ink/5">Sign in</Link>}
           <Link to="/events/new" className="rounded-lg bg-ink px-3 py-1.5 font-semibold text-white">Plan an event</Link>
         </nav>
       </header>
