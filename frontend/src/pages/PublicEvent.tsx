@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { CalendarPlus, Camera, MessageCircle } from 'lucide-react'
+import { Camera, MessageCircle } from 'lucide-react'
+import CalendarMenu from '../components/CalendarMenu'
 import { api } from '../lib/api'
 import type { EventItem } from '../lib/types'
 import { meta } from '../lib/status'
@@ -20,17 +21,6 @@ const REPORTS = [
   ['worsening', 'Fog getting worse'], ['improving', 'Visibility improving'], ['rain', 'Rain started'],
   ['slippery', 'Ground is slippery'], ['smoke', 'Smoke or burning nearby'],
 ] as const
-
-function ics(ev: EventItem) {
-  const s = new Date(ev.startTime)
-  const e = new Date(s.getTime() + (ev.durationMin ?? 90) * 60000)
-  const f = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DawnReady//EN', 'BEGIN:VEVENT', `UID:${ev.eventId}@dawnready`,
-    `DTSTAMP:${f(new Date())}`, `DTSTART:${f(s)}`, `DTEND:${f(e)}`, `SUMMARY:${ev.name}`,
-    `LOCATION:${ev.venues[0]?.name ?? ''}`, `DESCRIPTION:Check status before leaving: ${location.href}`,
-    'BEGIN:VALARM', 'TRIGGER:-PT45M', 'ACTION:DISPLAY', 'DESCRIPTION:Check DawnReady status', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
-  return URL.createObjectURL(new Blob([body], { type: 'text/calendar' }))
-}
 
 export default function PublicEvent() {
   const { id = '' } = useParams()
@@ -78,7 +68,7 @@ export default function PublicEvent() {
         <Section title="What you should do">
           <Checklist items={latest?.advisory?.participantChecklist} />
           {latest?.advisory?.sensitiveNote && <p className="mt-4 rounded-xl bg-white p-3 text-sm"><strong>Asthma, children, older adults:</strong> {latest.advisory.sensitiveNote}</p>}
-          {ev.nextCheck && <p className="mt-4 text-sm">Next check at <strong>{time(ev.nextCheck)}</strong> ({relative(ev.nextCheck)}).</p>}
+          {ev.nextCheck && new Date(ev.nextCheck).getTime() > Date.now() && <p className="mt-4 text-sm">Next check at <strong>{time(ev.nextCheck)}</strong> ({relative(ev.nextCheck)}).</p>}
         </Section>
 
         {latest && (
@@ -111,9 +101,9 @@ export default function PublicEvent() {
           </form>
           {sub.isSuccess && <p className="mt-2 text-sm text-go">{sub.data.message}</p>}
           <ErrorNote error={sub.error} />
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap items-start gap-2">
             <a href={waLink(`${ev.name} — live status: ${location.href}`)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#1FA855] px-4 py-2.5 text-sm font-semibold text-white"><MessageCircle className="h-4 w-4" />Share on WhatsApp</a>
-            <a href={ics(ev)} download={`${ev.name}.ics`} className="inline-flex items-center gap-2 rounded-xl border border-ink/20 bg-white px-4 py-2.5 text-sm font-semibold"><CalendarPlus className="h-4 w-4" />Add to calendar</a>
+            <CalendarMenu ev={ev} />
           </div>
         </Section>
 

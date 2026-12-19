@@ -51,8 +51,12 @@ export default function NewEvent() {
 
   return (
     <Shell>
-      <h1 className="display text-4xl font-bold">Plan a dawn event</h1>
-      <ol className="mt-6 flex flex-wrap gap-2 text-sm" aria-label="Steps">
+      <h1 className="display text-3xl font-bold sm:text-4xl">Plan a dawn event</h1>
+      <div className="mt-5 sm:hidden" aria-hidden>
+        <p className="text-sm font-semibold">Step {step + 1} of 4: {STEPS[step]}</p>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-ink transition-all" style={{ width: `${(step + 1) * 25}%` }} /></div>
+      </div>
+      <ol className="mt-6 hidden flex-wrap gap-2 text-sm sm:flex" aria-label="Steps">
         {STEPS.map((s, i) => (
           <li key={s}><button type="button" disabled={i > step && !valid.slice(0, i).every(Boolean)} onClick={() => setStep(i)}
             className={`rounded-full px-3.5 py-1.5 font-semibold ${i === step ? 'bg-ink text-white' : i < step ? 'bg-white text-ink' : 'text-slate-ink'}`}
@@ -136,7 +140,7 @@ export default function NewEvent() {
           </div>
         )}
 
-        <div className="mt-8 flex gap-2">
+        <div className="sticky bottom-0 -mx-4 mt-8 flex gap-2 border-t border-ink/10 bg-fog/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0">
           {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}>Back</Button>}
           {step < 3 ? <Button disabled={!valid[step]} onClick={() => setStep(step + 1)}>Continue</Button>
             : <Button disabled={!valid.every(Boolean)} busy={create.isPending} onClick={() => create.mutate()}>Create event and run first check</Button>}

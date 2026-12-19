@@ -41,7 +41,7 @@ export default function StatusHero({ status, latest, title, subtitle, aside, siz
   const aqi = latest?.env.aqi ?? 0
   const smog = Math.min(0.55, (aqi / 500) * 0.75)
   const sunGlow = 1 - fog * 0.85
-  const h = size === 'lg' ? 'h-56 sm:h-72' : 'h-40 sm:h-52'
+  const h = size === 'lg' ? 'h-56 sm:h-72' : 'h-44 sm:h-52'
 
   return (
     <section className="relative overflow-hidden rounded-[28px] bg-ink text-white shadow-[0_30px_60px_-30px_rgba(28,33,66,.55)]"
@@ -95,20 +95,20 @@ export default function StatusHero({ status, latest, title, subtitle, aside, siz
           <rect width="1200" height="400" fill="#DDE3E9" opacity={fog * 0.55} />
         </svg>
 
-        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-5 sm:p-7">
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4 sm:gap-4 sm:p-7">
           <div className="min-w-0 drop-shadow-[0_1px_8px_rgba(20,24,54,.6)]">
-            <h1 className="truncate text-xl font-semibold sm:text-2xl">{title}</h1>
-            {subtitle && <div className="mt-1 text-sm text-white/85">{subtitle}</div>}
+            <h1 className="line-clamp-2 text-lg font-semibold leading-tight sm:text-2xl">{title}</h1>
+            {subtitle && <div className="mt-1 line-clamp-3 text-[13px] leading-snug text-white/85 sm:text-sm">{subtitle}</div>}
           </div>
           {aside}
         </div>
-        <div className="absolute bottom-3 right-4 rounded-full bg-ink/55 px-3 py-1 text-xs text-white/90 backdrop-blur">
+        <div className="absolute bottom-3 right-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-ink/55 px-3 py-1 text-[11px] text-white/90 backdrop-blur sm:right-4 sm:text-xs">
           Visibility {km(vis.m)} ({vis.source})
           {latest?.env.aqi != null && <>, AQI {latest.env.aqi}</>}
         </div>
       </div>
 
-      <div className="relative flex flex-wrap items-end gap-x-6 gap-y-2 px-5 pb-5 pt-4 sm:px-7 sm:pb-7"
+      <div className="relative flex flex-wrap items-end gap-x-6 gap-y-2 px-4 pb-5 pt-3 sm:px-7 sm:pb-7 sm:pt-4"
         style={{ background: m.color, color: m.ink }}>
         <div className="display settle font-extrabold leading-[0.82]" style={{ fontSize: size === 'lg' ? 'clamp(4.5rem, 13vw, 9.5rem)' : 'clamp(3.5rem, 10vw, 6.5rem)' }}>
           {m.word}

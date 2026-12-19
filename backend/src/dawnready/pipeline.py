@@ -150,11 +150,14 @@ def run(event_id: str, trigger: str, request_id: str | None = None, function_nam
     fields = {"status": result["decision"], "score": result["score"], "confidence": result["confidence"],
               "groundStatus": result["groundStatus"], "latest": latest, "updatedAt": at,
               "lastTrigger": trigger}
+    # Next check = earliest of the follow-up and any remaining scheduled checkpoint (never a time in the past).
+    upcoming = sorted(x["at"] for x in (ev.get("schedules") or []) if x.get("at") and parse_iso(x["at"]) > now)
     if followup:
         fields["followupAt"] = followup["at"]
-        fields["nextCheck"] = followup["at"]
-    elif not nm:
-        fields["nextCheck"] = None
+        upcoming = sorted(upcoming + [followup["at"]])
+    elif ev.get("followupAt") and parse_iso(ev["followupAt"]) > now:
+        upcoming = sorted(upcoming + [ev["followupAt"]])
+    fields["nextCheck"] = upcoming[0] if upcoming else None
     if ev.get("status") != result["decision"]:
         fields["previousStatus"] = ev.get("status")
         fields["statusChangedAt"] = at
@@ -259,7 +262,7 @@ def roll_demo(event_ids: list[str]) -> list[dict]:
         schedule.delete_for(eid)
         sch = schedule.create_checkpoints(eid, nxt.isoformat())
         store.update_event(eid, {"startTime": nxt.isoformat(), "schedules": sch, "override": None,
-                                 "followupAt": None, "status": ev.get("status") if ev.get("status") != "CANCELLED" else "SCHEDULED"})
+                                 "followupAt": None, "nextCheck": sch[0]["at"] if sch else None, "status": ev.get("status") if ev.get("status") != "CANCELLED" else "SCHEDULED"})
         store.append_feed(eid, {"type": "edit", "text": f"Demo rolled forward to {nxt.strftime('%d %b, %I:%M %p')}"})
         a = run(eid, "scheduled:roll", function_name="assess")
         out.append({"eventId": eid, "startTime": nxt.isoformat(), "decision": a["decision"] if a else None})

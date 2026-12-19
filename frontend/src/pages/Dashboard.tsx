@@ -15,7 +15,7 @@ export default function Dashboard() {
   const past = events.filter(e => !upcoming.includes(e))
   return (
     <Shell>
-      <h1 className="display text-4xl font-bold">Your events</h1>
+      <h1 className="display text-3xl font-bold sm:text-4xl">Your events</h1>
       {q.isLoading && <Spinner />}
       <ErrorNote error={q.error} />
       {q.data && !events.length && (
@@ -30,12 +30,12 @@ export default function Dashboard() {
           const m = meta(e.status)
           return (
             <li key={e.eventId}>
-              <Link to={`/events/${e.eventId}`} className="group flex items-center gap-5 py-5">
-                <span className="display w-28 shrink-0 rounded-2xl py-3 text-center text-2xl font-extrabold" style={{ background: m.color, color: m.ink }}>{m.word}</span>
+              <Link to={`/events/${e.eventId}`} className="group flex items-center gap-3 py-4 sm:gap-5 sm:py-5">
+                <span className="display w-20 shrink-0 rounded-2xl py-2.5 text-center text-xl font-extrabold sm:w-28 sm:py-3 sm:text-2xl" style={{ background: m.color, color: m.ink }}>{m.word}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-lg font-semibold group-hover:underline">{e.name}</span>
                   <span className="block text-sm text-slate-ink">{dateTime(e.startTime)} at {e.venues?.[0]?.name}. Starts {relative(e.startTime)}.</span>
-                  <span className="block text-sm text-slate-ink">{e.score != null ? `Readiness ${e.score}` : ''}{e.nextCheck ? `${e.score != null ? '. ' : ''}Next check ${time(e.nextCheck)}` : ''}{e.groundStatus === 'forecast_only' ? '. Ground not verified' : e.groundStatus === 'verified' ? '. Ground verified' : ''}</span>
+                  <span className="block text-sm text-slate-ink">{e.score != null ? `Readiness ${e.score}` : ''}{e.nextCheck && new Date(e.nextCheck).getTime() > Date.now() ? `${e.score != null ? '. ' : ''}Next check ${time(e.nextCheck)}` : ''}{e.groundStatus === 'forecast_only' ? '. Ground not verified' : e.groundStatus === 'verified' ? '. Ground verified' : ''}</span>
                 </span>
               </Link>
             </li>

@@ -26,6 +26,7 @@ export const TRIGGER_LABEL: Record<string, string> = {
   'scheduled:t-0': 'Scheduled · T-0',
   'scheduled:reassess': 'Scheduled · auto-recheck',
   'scheduled:test': 'Scheduled · test run',
+  'scheduled:roll': 'Daily demo refresh',
 }
 export const triggerLabel = (t: string) => TRIGGER_LABEL[t] ?? t
 

@@ -26,7 +26,12 @@ export default function DawnWindow({ ev }: { ev: EventItem }) {
       {w.recommendation && (
         <div className="mb-6 rounded-2xl bg-white p-5">
           <p className="text-sm text-slate-ink">Best window on {new Date(w.slots[0]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}</p>
-          <p className="display mt-1 text-2xl font-semibold leading-tight">{w.recommendation}</p>
+          <p className="display mt-1 text-xl font-semibold leading-tight sm:text-2xl">{w.recommendation.split(' · ')[0]}</p>
+          {w.recommendation.includes(' · ') && (
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-ink">
+              {w.recommendation.split(' · ').slice(1).map(t => <li key={t}>{t}</li>)}
+            </ul>
+          )}
           {changed && best && w.bestStartIso && (
             <Button className="mt-4" busy={accept.isPending}
               onClick={() => accept.mutate({ start: w.bestStartIso!, venueIndex: best.venueIndex })}>
@@ -37,7 +42,29 @@ export default function DawnWindow({ ev }: { ev: EventItem }) {
           <ErrorNote error={accept.error} />
         </div>
       )}
-      <div className="overflow-x-auto">
+      <div className="space-y-6 sm:hidden">
+        {w.grid.map((row, vi) => (
+          <div key={vi}>
+            <p className="mb-2 font-semibold">{row.venue.name}<span className="ml-2 text-xs font-normal text-slate-ink">{vi === 0 ? 'primary' : row.venue.indoor ? 'indoor backup' : 'backup'}</span></p>
+            <ol className="space-y-1.5">
+              {row.slots.map((sl, si) => {
+                const m = meta(sl.decision)
+                const isBest = best && best.venueIndex === vi && best.slotIndex === si
+                return (
+                  <li key={si} className={`flex items-center gap-3 rounded-xl bg-white px-3 py-2 text-sm ${isBest ? 'ring-2 ring-ink' : ''}`}>
+                    <span className="w-16 shrink-0 tabular-nums">{time(sl.time)}</span>
+                    <span className="w-20 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-semibold" style={{ background: m.color, color: m.ink }}>{m.word} {sl.score ?? ''}</span>
+                    <span className="truncate text-xs text-slate-ink">AQI {sl.aqi ?? '—'} · {km(sl.visibility_m)}</span>
+                    {si === w.plannedIndex && vi === 0 && <span className="ml-auto shrink-0 text-[11px] font-semibold">planned</span>}
+                    {isBest && !(si === w.plannedIndex && vi === 0) && <span className="ml-auto shrink-0 text-[11px] font-semibold">best</span>}
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+        ))}
+      </div>
+      <div className="hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[640px] border-separate border-spacing-1 text-sm">
           <thead>
             <tr>
@@ -70,7 +97,7 @@ export default function DawnWindow({ ev }: { ev: EventItem }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-slate-ink">Each cell runs the same rules engine on the hourly forecast for that venue. Hover a cell for AQI, visibility and reasons.</p>
+      <p className="mt-3 text-xs text-slate-ink">Each slot runs the same rules engine on the hourly forecast for that venue.<span className="hidden sm:inline"> Hover a cell for AQI, visibility and reasons.</span></p>
     </div>
   )
 }

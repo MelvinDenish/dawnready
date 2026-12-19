@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { LayoutList, LogOut, Plus } from 'lucide-react'
 import { currentEmail, signOut } from '../lib/auth'
 
 export function Logo({ light }: { light?: boolean }) {
@@ -20,12 +21,15 @@ export default function Shell({ children, wide }: { children: ReactNode; wide?: 
       <header className="no-print border-b border-ink/10 bg-fog/90 backdrop-blur">
         <div className={`mx-auto flex items-center justify-between gap-4 px-4 py-3 sm:px-6 ${wide ? 'max-w-6xl' : 'max-w-5xl'}`}>
           <Logo />
-          <nav className="flex items-center gap-1 text-sm">
+          <nav className="flex items-center gap-1 whitespace-nowrap text-sm">
             {me.data ? (
               <>
-                <Link to="/dashboard" className="rounded-lg px-3 py-1.5 font-semibold hover:bg-ink/5">My events</Link>
-                <Link to="/events/new" className="rounded-lg bg-ink px-3 py-1.5 font-semibold text-white hover:bg-ink-2">New event</Link>
-                <button className="rounded-lg px-3 py-1.5 text-slate-ink hover:bg-ink/5" onClick={async () => { await signOut(); nav('/') ; location.reload() }}>Sign out</button>
+                <Link to="/dashboard" aria-label="My events" className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold hover:bg-ink/5">
+                  <LayoutList className="h-4 w-4 sm:hidden" aria-hidden /><span className="hidden sm:inline">My events</span></Link>
+                <Link to="/events/new" className="inline-flex items-center gap-1 rounded-lg bg-ink px-3 py-1.5 font-semibold text-white hover:bg-ink-2">
+                  <Plus className="h-4 w-4" aria-hidden />New<span className="hidden sm:inline"> event</span></Link>
+                <button aria-label="Sign out" className="inline-flex items-center rounded-lg px-2.5 py-1.5 text-slate-ink hover:bg-ink/5" onClick={async () => { await signOut(); nav('/'); location.reload() }}>
+                  <LogOut className="h-4 w-4 sm:hidden" aria-hidden /><span className="hidden sm:inline">Sign out</span></button>
               </>
             ) : <Link to="/login" className="rounded-lg bg-ink px-3 py-1.5 font-semibold text-white">Sign in</Link>}
           </nav>

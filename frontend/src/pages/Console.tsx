@@ -53,8 +53,8 @@ export default function Console() {
       <StatusHero status={ev.status} latest={latest} title={ev.name}
         subtitle={<>{dateTime(ev.startTime)} at {venue?.name}. Starts {relative(ev.startTime)}.</>}
         aside={
-          <Button variant="ghost" className="no-print shrink-0 !bg-white/90" busy={reassess.isPending && !reassess.variables} onClick={() => reassess.mutate(undefined)}>
-            <RefreshCw className="h-4 w-4" />Check now
+          <Button variant="ghost" aria-label="Check now" className="no-print shrink-0 !bg-white/90 !px-3 sm:!px-4" busy={reassess.isPending && !reassess.variables} onClick={() => reassess.mutate(undefined)}>
+            <RefreshCw className="h-4 w-4" /><span className="hidden sm:inline">Check now</span>
           </Button>
         } />
       <ErrorNote error={reassess.error} />
@@ -70,13 +70,14 @@ export default function Console() {
         <div className="mt-4 rounded-2xl bg-hold/20 p-4 text-sm"><strong>Organiser override</strong> on {meta(ev.override.fromStatus).word}: "{ev.override.reason}". Shown publicly on the event page.</div>
       )}
 
-      <nav className="no-print sticky top-0 z-20 -mx-4 mt-6 overflow-x-auto bg-fog/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0" aria-label="Event sections">
-        <div className="flex gap-1">
+      <nav className="no-print sticky top-0 z-20 -mx-4 mt-6 bg-fog/95 backdrop-blur sm:mx-0" aria-label="Event sections">
+        <div className="flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden">
           {TABS.map(([k, label]) => (
-            <button key={k} onClick={() => setTab(k)} aria-current={tab === k}
+            <button key={k} onClick={e => { setTab(k); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }} aria-current={tab === k}
               className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold ${tab === k ? 'bg-ink text-white' : 'text-ink hover:bg-ink/5'}`}>{label}</button>
           ))}
         </div>
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-fog to-transparent sm:hidden" aria-hidden />
       </nav>
 
       <div className="mt-6 space-y-10">
@@ -84,7 +85,9 @@ export default function Console() {
           <>
             <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr]">
               <Section title="Why this decision" note={latest.advisory?.summary}>
-                <RuleTrace items={a0?.ruleTrace ?? []} />
+                {a0 ? <RuleTrace items={a0.ruleTrace} /> : (
+                  <ul className="space-y-2">{latest.reasons.map(r => <li key={r}>{r}</li>)}</ul>
+                )}
                 {latest.adjustments?.length ? <p className="mt-3 text-xs text-slate-ink">Thresholds adjusted: {latest.adjustments.join('; ')}.</p> : null}
               </Section>
               <Section title="Conditions at the start time">

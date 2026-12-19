@@ -4,7 +4,7 @@ import { triggerLabel } from '../lib/status'
 
 function Row({ svc, children }: { svc: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[150px_1fr] gap-3 border-b border-ink/8 py-2.5 text-sm last:border-0">
+    <div className="grid grid-cols-1 gap-0.5 border-b border-ink/8 py-2.5 text-sm last:border-0 sm:grid-cols-[150px_1fr] sm:gap-3">
       <dt className="font-semibold">{svc}</dt><dd className="min-w-0 break-words text-slate-ink">{children}</dd>
     </div>
   )
