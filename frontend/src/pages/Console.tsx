@@ -126,7 +126,7 @@ export default function Console() {
             <Link to={`/events/${id}/report`} className="mt-6 inline-block font-semibold underline">Open the post-event report</Link>
           </Section>
         )}
-        {tab === 'ask' && <Section title="Ask DawnReady" note="Answers come from this event's live assessment and the same rules engine, never from guesswork."><Copilot eventId={id} /></Section>}
+        {tab === 'ask' && <Section title="Ask DawnReady" note="Thinking of moving the start, changing the format or who should sit out? Ask like you'd ask a colleague. Answers are based on this morning's forecast for your venue."><Copilot eventId={id} /></Section>}
         {tab === 'aws' && tech && (
           <Section title="AWS trace for the latest check" note="What ran, where, and how long it took.">
             <AwsTrace a={a0} />

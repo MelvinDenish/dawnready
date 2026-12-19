@@ -4,14 +4,14 @@ import { api } from '../lib/api'
 import { Button, ErrorNote, inputCls } from './ui'
 
 interface Msg { role: 'user' | 'assistant'; text: string; source?: string }
-const SUGGEST = ['What if we start at 8 AM?', 'Could we switch to a walkathon instead?', 'Why are we on hold?', 'Is it safer for kids if we wait?']
+const SUGGEST = ['Would starting at 8 AM be better?', 'When is the best time to start?', 'Could we switch to a walkathon instead?', 'What is the main problem today?', 'Is it okay for kids with asthma?']
 
 export default function Copilot({ eventId }: { eventId: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [q, setQ] = useState('')
   const ask = useMutation({
     mutationFn: (question: string) => api<{ answer: string; source: string; modelId?: string }>(`/events/${eventId}/copilot`, { body: { question, history: msgs } }),
-    onSuccess: (r) => setMsgs(m => [...m, { role: 'assistant', text: r.answer, source: r.source === 'bedrock' ? 'AI answer, grounded in this event’s live assessment' : 'Answer from DawnReady’s rules' }]),
+    onSuccess: (r) => setMsgs(m => [...m, { role: 'assistant', text: r.answer, source: undefined }]),
   })
   const send = (text: string) => { if (!text.trim()) return; setMsgs(m => [...m, { role: 'user', text }]); setQ(''); ask.mutate(text) }
   return (
@@ -23,11 +23,11 @@ export default function Copilot({ eventId }: { eventId: string }) {
             {m.source && <p className="mt-1 text-xs text-slate-ink">{m.source}</p>}
           </div>
         ))}
-        {ask.isPending && <p className="text-sm text-slate-ink">Checking the forecast and rules…</p>}
+        {ask.isPending && <p className="text-sm text-slate-ink">Looking at this morning's conditions…</p>}
       </div>
       {!msgs.length && <div className="flex flex-wrap gap-2">{SUGGEST.map(s => <button key={s} onClick={() => send(s)} className="rounded-full border border-ink/20 bg-white px-3 py-1.5 text-sm hover:border-ink/40">{s}</button>)}</div>}
       <form className="flex gap-2" onSubmit={e => { e.preventDefault(); send(q) }}>
-        <input className={inputCls} value={q} onChange={e => setQ(e.target.value)} placeholder="Ask about timing, format or conditions" />
+        <input className={inputCls} value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. Should we move to the indoor venue?" />
         <Button type="submit" busy={ask.isPending}>Ask</Button>
       </form>
       <ErrorNote error={ask.error} />

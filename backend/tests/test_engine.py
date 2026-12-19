@@ -224,3 +224,12 @@ def test_announcement_canonicalised_and_contradictions_caught():
     assert advisory.validate({**ok, "summary": "Status GREEN, go ahead"}, "STOP")
     assert advisory.validate({**ok, "decision": "GREEN"}, "STOP")
     assert advisory.validate({**ok, "participantChecklist": ["Wear a mask and it is safe", "b"]}, "STOP")
+
+
+def test_copilot_polish_guard():
+    from dawnready.copilot import polish_ok
+    draft = "8 AM would be worse, a Stop rather than a Hold. If you can move, 5 AM is your best bet today (Hold)."
+    assert polish_ok(draft, "Starting at 8 AM would make things worse: it becomes a Stop instead of a Hold. 5 AM is your best bet (Hold).")
+    assert not polish_ok(draft, "8 AM would be worse. Go at 5 AM.")                 # invented decision word
+    assert not polish_ok(draft, "Try 7 AM instead, it is a Hold.")                    # invented time
+    assert not polish_ok(draft, "5 AM is a Hold and totally safe for everyone.")      # safety claim
