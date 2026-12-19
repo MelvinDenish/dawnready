@@ -74,7 +74,7 @@ export default function Announcements({ ev }: { ev: EventItem }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {ann ? (
-          <>Current announcement for <strong>{meta(ann.status).word}</strong>, written {relative(ann.at)} by {ann.source === 'bedrock' ? `Amazon Bedrock (${ann.modelId})` : ann.source === 'organiser-edited' ? 'you' : 'DawnReady templates'}{ann.auto && ', published automatically when the status changed'}.</>
+          <>Current announcement for <strong>{meta(ann.status).word}</strong>, {ann.source === 'bedrock' ? 'drafted by AI and checked against the decision' : ann.source === 'organiser-edited' ? 'edited by you' : 'written from DawnReady’s standard wording'}, {relative(ann.at)}{ann.auto && ', published automatically when the status changed'}.</>
         ) : 'No announcement yet.'}
         {stale && <span className="rounded bg-hold/25 px-2 py-0.5 font-semibold">Status changed since — regenerate</span>}
       </div>
@@ -102,7 +102,7 @@ export default function Announcements({ ev }: { ev: EventItem }) {
         <DeviceVoiceButton text={ann?.texts?.ta} lang="ta-IN" label="Play Tamil (device voice)" />
       </div>
       {subs.data && subs.data.confirmed === 0 && <p className="text-sm text-slate-ink">No confirmed email subscribers yet. Add participants under <strong>Share &amp; controls → Email alerts</strong>, or share the public page where people can subscribe themselves.</p>}
-      {notify.isSuccess && <p className="text-sm text-go">Sent through Amazon SNS (message {notify.data.messageId.slice(0, 8)}).</p>}
+      {notify.isSuccess && <p className="text-sm text-go">Emailed to everyone who confirmed their subscription.</p>}
       <ErrorNote error={gen.error || notify.error} />
     </div>
   )

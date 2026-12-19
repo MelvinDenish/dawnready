@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { confirmSignUp, resendSignUpCode, signIn, signUp } from '../lib/auth'
+import { confirmSignUp, currentEmail, resendSignUpCode, signIn, signUp } from '../lib/auth'
+import Snowfall from '../components/Snowfall'
 import Shell from '../components/Shell'
 import { Button, ErrorNote, Field, inputCls } from '../components/ui'
 
@@ -14,6 +15,7 @@ export default function Login() {
   const [err, setErr] = useState<unknown>(null)
   const nav = useNavigate()
   const qc = useQueryClient()
+  useEffect(() => { currentEmail().then(e => { if (e) nav('/dashboard', { replace: true }) }) }, [nav])
 
   async function run(fn: () => Promise<void>) {
     setBusy(true); setErr(null)
@@ -28,7 +30,9 @@ export default function Login() {
 
   return (
     <Shell>
-      <div className="mx-auto max-w-md py-6">
+      <div className="relative -mx-4 -mt-6 overflow-hidden px-4 pt-6 sm:-mx-6 sm:-mt-8 sm:px-6 sm:pt-8" style={{ background: 'linear-gradient(180deg,#CFE2F2 0%,#E3EDF6 55%,#EEF1F4 100%)' }}>
+      <Snowfall density={0.00009} />
+      <div className="relative mx-auto max-w-md pb-16 pt-6">
         <h1 className="display text-3xl font-bold sm:text-4xl">{mode === 'up' ? 'Create an organiser account' : mode === 'confirm' ? 'Confirm your email' : 'Sign in to plan events'}</h1>
         <p className="mt-2 text-slate-ink">{mode === 'confirm' ? `We sent a 6-digit code to ${email}.` : 'Participants never need an account. They just open your event link.'}</p>
         <form className="mt-8 space-y-4" onSubmit={e => {
@@ -55,6 +59,7 @@ export default function Login() {
           {mode === 'up' && <button className="underline" onClick={() => setMode('in')}>Already have an account? Sign in</button>}
           {mode === 'confirm' && <button className="underline" onClick={() => run(async () => { await resendSignUpCode({ username: email }) })}>Send the code again</button>}
         </div>
+      </div>
       </div>
     </Shell>
   )

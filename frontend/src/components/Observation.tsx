@@ -25,7 +25,7 @@ export default function ObservationView({ o, showRaw }: { o: Observation; showRa
             {o.status === 'analysed' ? VIS_LABEL[o.visibility_class ?? 'inconclusive'] : o.status === 'uploading' ? 'Analysing…' : 'Failed'}
           </span>
           {o.lower_bound_m && <span className="text-sm font-semibold">Visibility at least {o.lower_bound_m} m</span>}
-          <span className="text-sm text-slate-ink">{o.confidence} confidence · {o.trusted ? (o.uploaderRole === 'organiser' ? 'organiser' : 'trusted reporter') : 'participant (unverified)'} · {relative(o.at)}</span>
+          <span className="text-sm text-slate-ink">{o.confidence} confidence, from {o.trusted ? (o.uploaderRole === 'organiser' ? 'the organiser' : 'a trusted reporter') : 'a participant (unverified)'}, {relative(o.at)}</span>
           {o.decision && <span className="ml-auto text-sm">Event status became <strong style={{ color: meta(o.decision).color === '#F2A33A' ? '#B9721A' : meta(o.decision).color }}>{meta(o.decision).word}</strong></span>}
         </div>
         {o.evidence && <ul className="mt-3 space-y-1 text-sm">{o.evidence.map(e => <li key={e}>{e}</li>)}</ul>}

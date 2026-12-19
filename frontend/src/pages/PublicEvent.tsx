@@ -108,7 +108,7 @@ export default function PublicEvent() {
         </Section>
 
         {latest && <Section title="Conditions"><Readings env={latest.env} compact /></Section>}
-        {ev.timeline && <Section title="Status history"><Timeline items={ev.timeline} /></Section>}
+        {ev.timeline && <Section title="Status history"><Timeline items={ev.timeline} simple /></Section>}
 
         <p className="text-xs leading-relaxed text-slate-ink">DawnReady is a decision-support tool, not a medical device or a safety guarantee. "Go" means no configured critical risk was detected. Follow your organiser's and doctor's advice. <Link to="/" className="underline">About DawnReady</Link></p>
       </div>

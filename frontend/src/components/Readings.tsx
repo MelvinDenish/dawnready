@@ -10,7 +10,7 @@ export default function Readings({ env, compact }: { env?: EnvSummary; compact?:
   const idx = AQI_BANDS.indexOf(env.aqiCategory ?? '')
   const items = [
     { k: 'Feels like', v: `${num(env.feels_c)}°C`, s: `Air ${num(env.temp_c)}°C` },
-    { k: 'Visibility', v: km(env.visibility_m), s: 'Forecast model' },
+    { k: 'Visibility', v: km(env.visibility_m), s: 'Forecast' },
     { k: 'Humidity', v: `${num(env.rh)}%`, s: env.dew_point_c != null && env.temp_c != null ? `Dew point gap ${num(env.temp_c - env.dew_point_c, 1)}°C` : '' },
     { k: 'Wind', v: `${num(env.wind_kmh)} km/h`, s: `Gusts ${num(env.gust_kmh)} km/h` },
     { k: 'Rain', v: `${num(env.precip_mm, 1)} mm/h`, s: '' },
@@ -40,11 +40,14 @@ export default function Readings({ env, compact }: { env?: EnvSummary; compact?:
           </div>
         ))}
       </dl>
-      <p className="mt-4 text-xs leading-relaxed text-slate-ink">
-        For {env.hour?.replace('T', ' ')} IST. Fetched {relative(env.fetched_at)} from {env.sources?.map(s => `${s.name} (grid point ${s.gridDistanceKm} km away)`).join(' and ')}.
-        {' '}{env.aqiLabel}
-        {env.simulated && <strong className="text-ink"> Values overridden by an organiser drill.</strong>}
-      </p>
+      <details className="mt-4 text-xs text-slate-ink">
+        <summary className="cursor-pointer select-none">Forecast for {env.hour ? new Date(env.hour + ':00+05:30').toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : 'the start'}, updated {relative(env.fetched_at)}. About this data</summary>
+        <p className="mt-2 leading-relaxed">
+          Weather and air quality come from Open-Meteo (CAMS), for a grid point {env.sources?.map(s => `${s.gridDistanceKm} km`).join(' / ')} from the venue.
+          {' '}{env.aqiLabel}
+        </p>
+      </details>
+      {env.simulated && <p className="mt-2 text-xs font-semibold">Values overridden by an organiser drill.</p>}
     </div>
   )
 }

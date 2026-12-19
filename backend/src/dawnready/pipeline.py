@@ -12,6 +12,14 @@ from .util import IST, new_id, now_ist, parse_iso
 
 log = logging.getLogger(__name__)
 CROWD_WINDOW_MIN = 30
+WORD = {"GREEN": "Go", "DELAY": "Hold", "STOP": "Stop", "REASSESS": "Recheck", "SCHEDULED": "Pending", "CANCELLED": "Cancelled"}
+TRIGGER_TEXT = {
+    "preview": "First check", "manual": "Manual check", "manual:edit": "Check after your edit",
+    "simulation": "Drill check", "groundcheck": "Ground photo check", "crowd": "Check after crowd reports",
+    "scheduled:t-180": "Scheduled check (3 h before)", "scheduled:t-60": "Scheduled check (1 h before)",
+    "scheduled:t-30": "Scheduled check (30 min before)", "scheduled:t-0": "Scheduled check (at the start)",
+    "scheduled:reassess": "Automatic recheck", "scheduled:test": "Test check", "scheduled:roll": "Daily refresh",
+}
 GROUND_FRESH_MIN = rules.MAX_GROUND_AGE_MIN
 
 
@@ -166,8 +174,7 @@ def run(event_id: str, trigger: str, request_id: str | None = None, function_nam
     store.update_event(event_id, fields)
     store.append_feed(event_id, {"type": "assessment", "trigger": trigger, "decision": result["decision"],
                                  "score": result["score"], "simulated": bool(simulate),
-                                 "text": f"{trigger.replace('scheduled:', 'Scheduled ')} → {result['decision']}"
-                                         + (f" ({result['score']})" if result["score"] is not None else "")})
+                                 "text": f"{TRIGGER_TEXT.get(trigger, 'Check')}: {WORD[result['decision']]}"})
     return a
 
 
@@ -263,7 +270,7 @@ def roll_demo(event_ids: list[str]) -> list[dict]:
         sch = schedule.create_checkpoints(eid, nxt.isoformat())
         store.update_event(eid, {"startTime": nxt.isoformat(), "schedules": sch, "override": None,
                                  "followupAt": None, "nextCheck": sch[0]["at"] if sch else None, "status": ev.get("status") if ev.get("status") != "CANCELLED" else "SCHEDULED"})
-        store.append_feed(eid, {"type": "edit", "text": f"Demo rolled forward to {nxt.strftime('%d %b, %I:%M %p')}"})
+        store.append_feed(eid, {"type": "edit", "text": f"Moved to {nxt.strftime('%d %b, %I:%M %p').replace(' 0', ' ')}"})
         a = run(eid, "scheduled:roll", function_name="assess")
         out.append({"eventId": eid, "startTime": nxt.isoformat(), "decision": a["decision"] if a else None})
     return out

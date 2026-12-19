@@ -7,8 +7,8 @@ import ObservationView from './Observation'
 import { Button, ErrorNote, inputCls } from './ui'
 
 /** Guided GroundCheck capture used by organiser console, trusted reporter link and participants. */
-export default function Capture({ eventId, mode, token, onDone }: {
-  eventId: string; mode: 'organiser' | 'reporter' | 'participant'; token?: string; onDone?: (o: Observation) => void
+export default function Capture({ eventId, mode, token, onDone, showRaw }: {
+  eventId: string; mode: 'organiser' | 'reporter' | 'participant'; token?: string; onDone?: (o: Observation) => void; showRaw?: boolean
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -69,7 +69,7 @@ export default function Capture({ eventId, mode, token, onDone }: {
           )}
           {preview && <input className={inputCls} placeholder="Optional note, e.g. 'Fog thicker near north goal'" value={note} onChange={e => setNote(e.target.value)} maxLength={200} />}
           <div className="flex flex-wrap gap-2">
-            {preview && <Button onClick={send} busy={phase !== 'idle'}><ImageUp className="h-4 w-4" />{phase === 'uploading' ? 'Uploading to S3' : phase === 'analysing' ? 'Rekognition is analysing' : 'Upload and check visibility'}</Button>}
+            {preview && <Button onClick={send} busy={phase !== 'idle'}><ImageUp className="h-4 w-4" />{phase === 'uploading' ? 'Uploading' : phase === 'analysing' ? 'Checking visibility' : 'Upload and check visibility'}</Button>}
             {preview && phase === 'idle' && <Button variant="ghost" onClick={() => fileRef.current?.click()}>Choose another</Button>}
           </div>
           {mode === 'participant' && <p className="text-xs text-slate-ink">Participant photos are marked unverified. They can make the status more cautious, never less.</p>}
@@ -78,7 +78,7 @@ export default function Capture({ eventId, mode, token, onDone }: {
       <ErrorNote error={err} />
       {obs && (
         <div className="space-y-3">
-          <ObservationView o={obs} showRaw={mode === 'organiser'} />
+          <ObservationView o={obs} showRaw={showRaw} />
           {obs.retake && <p className="rounded-xl bg-hold/15 px-4 py-3 text-sm">This photo could not settle visibility. Retake it with more light, hold steady, and include the DR markers if you have them.</p>}
           <Button variant="ghost" onClick={() => { setPreview(null); setBlob(null); setObs(null); setPhase('idle') }}>Take another photo</Button>
         </div>

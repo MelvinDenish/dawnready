@@ -220,7 +220,7 @@ def create_event(event, b, ctx=None):
     except Exception as e:  # noqa: BLE001
         log.warning("schedules failed: %s", e)
         ev["schedules"] = []
-    store.append_feed(eid, {"type": "created", "text": f"Event created · {len(ev['schedules'])} checks scheduled"})
+    store.append_feed(eid, {"type": "created", "text": f"Event created; {len(ev['schedules'])} automatic checks scheduled"})
     a = pipeline.run(eid, "preview", request_id=ctx, function_name="api")
     ev = store.get_event(eid)
     return 201, {"event": _with_media(ev), "links": _links(ev), "assessment": a}
@@ -252,11 +252,10 @@ def patch_event(event, b, eid, ctx=None):
         n = schedule.delete_for(eid)
         sch = schedule.create_checkpoints(eid, data["startTime"])
         store.update_event(eid, {"schedules": sch, "followupAt": None})
-        note.append(f"start moved to {parse_iso(data['startTime']).strftime('%I:%M %p').lstrip('0')}; "
-                    f"{n} old schedule(s) removed, {len(sch)} created")
+        note.append(f"start moved to {parse_iso(data['startTime']).strftime('%I:%M %p').lstrip('0')}, checks rescheduled")
     if "venues" in data:
         note.append(f"primary venue: {data['venues'][0]['name']}")
-    store.append_feed(eid, {"type": "edit", "text": "Event updated — " + ("; ".join(note) or "details")})
+    store.append_feed(eid, {"type": "edit", "text": "Event updated: " + ("; ".join(note) or "details changed")})
     a = pipeline.run(eid, "manual:edit", request_id=ctx, function_name="api")
     return 200, {"event": _with_media(store.get_event(eid)), "assessment": a}
 
@@ -265,7 +264,7 @@ def cancel_event(event, _b, eid, ctx=None):
     _owned(event, eid)
     n = schedule.delete_for(eid)
     ev = store.update_event(eid, {"status": "CANCELLED", "statusChangedAt": now_ist().isoformat()})
-    store.append_feed(eid, {"type": "cancel", "text": f"Event cancelled by organiser ({n} schedules removed)"})
+    store.append_feed(eid, {"type": "cancel", "text": "Event cancelled by the organiser"})
     return 200, {"event": ev}
 
 
@@ -280,7 +279,7 @@ def test_schedule(event, b, eid, ctx=None):
     _owned(event, eid)
     minutes = max(1, min(10, int(b.get("minutes") or 2)))
     s = schedule.create_test(eid, minutes)
-    store.append_feed(eid, {"type": "schedule", "text": f"EventBridge test schedule created for {s['at'][11:16]}"})
+    store.append_feed(eid, {"type": "schedule", "text": f"Test check scheduled for {parse_iso(s['at']).strftime('%I:%M %p').lstrip('0')}"})
     return 201, {"schedule": s}
 
 
@@ -315,7 +314,7 @@ def override(event, b, eid, ctx=None):
     ov = {"by": "Organiser", "reason": reason[:400], "at": now_ist().isoformat(),
           "fromStatus": status, "public": True}
     store.update_event(eid, {"override": ov})
-    store.append_feed(eid, {"type": "override", "text": f"Organiser override on {status}: {reason[:120]}"})
+    store.append_feed(eid, {"type": "override", "text": f"Organiser chose to proceed despite {pipeline.WORD[status]}: {reason[:120]}"})
     return 200, {"override": ov}
 
 
@@ -344,7 +343,7 @@ def announcements(event, b, eid, ctx=None):
            "modelId": gen.get("modelId"), "at": now_ist().isoformat(), "assessmentId": a["assessmentId"],
            "bedrockError": gen.get("bedrockError")}
     store.update_event(eid, {"announcement": ann})
-    store.append_feed(eid, {"type": "announcement", "text": f"Announcement published ({gen.get('source')})"})
+    store.append_feed(eid, {"type": "announcement", "text": "Announcement updated" + (" with your edits" if gen.get("source") == "organiser-edited" else "")})
     return 200, {"announcement": _with_media({"announcement": ann})["announcement"]}
 
 
@@ -356,7 +355,7 @@ def notify(event, _b, eid, ctx=None):
     msg = "\n\n".join(ann["texts"].get(lang, "") for lang in ("en", "hi", "ta"))
     subj = re.sub(r"[^\x20-\x7E]", "", f"DawnReady: {ev['name']} - {ev['status']}")[:99]
     r = _sns.publish(TopicArn=ev["snsTopicArn"], Subject=subj, Message=msg)
-    store.append_feed(eid, {"type": "notify", "text": f"SNS email sent (message {r['MessageId'][:8]}…)"})
+    store.append_feed(eid, {"type": "notify", "snsMessageId": r["MessageId"], "text": "Announcement emailed to subscribers"})
     return 200, {"messageId": r["MessageId"]}
 
 
@@ -532,8 +531,8 @@ def public_report(event, b, eid, ctx=None):
             store.update_event(eid, {"lastCrowdTriggerAt": at})
             a = pipeline.run(eid, "crowd", request_id=ctx, function_name="api")
             triggered = a["decision"] if a else None
-            store.append_feed(eid, {"type": "crowd", "text": f"Crowd threshold reached ({typ}) — reassessed; "
-                                                             "fresh GroundCheck photo requested"})
+            store.append_feed(eid, {"type": "crowd", "text": "Several people reported changing conditions; "
+                                                             "conditions rechecked and a fresh ground photo requested"})
     return 201, {"ok": True, "aggregate": agg, "reassessed": triggered}
 
 

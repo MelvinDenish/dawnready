@@ -11,7 +11,7 @@ export default function Copilot({ eventId }: { eventId: string }) {
   const [q, setQ] = useState('')
   const ask = useMutation({
     mutationFn: (question: string) => api<{ answer: string; source: string; modelId?: string }>(`/events/${eventId}/copilot`, { body: { question, history: msgs } }),
-    onSuccess: (r) => setMsgs(m => [...m, { role: 'assistant', text: r.answer, source: r.source === 'bedrock' ? `Bedrock ${r.modelId}` : 'rules engine' }]),
+    onSuccess: (r) => setMsgs(m => [...m, { role: 'assistant', text: r.answer, source: r.source === 'bedrock' ? 'AI answer, grounded in this event’s live assessment' : 'Answer from DawnReady’s rules' }]),
   })
   const send = (text: string) => { if (!text.trim()) return; setMsgs(m => [...m, { role: 'user', text }]); setQ(''); ask.mutate(text) }
   return (
@@ -20,7 +20,7 @@ export default function Copilot({ eventId }: { eventId: string }) {
         {msgs.map((m, i) => (
           <div key={i} className={m.role === 'user' ? 'ml-auto max-w-[85%] rounded-2xl bg-ink px-4 py-2.5 text-white' : 'max-w-[90%] rounded-2xl bg-white px-4 py-3'}>
             <p className="whitespace-pre-wrap">{m.text}</p>
-            {m.source && <p className="mt-1 text-xs text-slate-ink">Answered from {m.source}, using the same rules as the decision</p>}
+            {m.source && <p className="mt-1 text-xs text-slate-ink">{m.source}</p>}
           </div>
         ))}
         {ask.isPending && <p className="text-sm text-slate-ink">Checking the forecast and rules…</p>}

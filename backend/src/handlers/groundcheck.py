@@ -51,8 +51,8 @@ def _process(bucket: str, key: str, request_id: str | None):
     who = {"organiser": "Organiser", "reporter": "Trusted reporter", "participant": "Participant"}.get(
         obs.get("uploaderRole"), "Someone")
     store.append_feed(event_id, {"type": "groundcheck",
-                                 "text": f"{who} photo analysed by Rekognition → {v['visibility_class'].replace('_', ' ')}"
-                                         + (f" (DR-{v['lower_bound_m']} readable)" if v["lower_bound_m"] else "")})
+                                 "text": f"{who} photo checked: visibility {v['visibility_class'].replace('_', ' ')}"
+                                         + (f" (markers readable to {v['lower_bound_m']} m)" if v["lower_bound_m"] else "")})
     a = pipeline.run(event_id, "groundcheck", request_id=request_id, function_name="groundcheck")
     if a:
         store.update_observation(event_id, obs["sk"], {"assessmentId": a["assessmentId"], "decision": a["decision"]})

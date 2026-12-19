@@ -54,10 +54,15 @@ def _handle(ev: dict, old_status: str | None):
             sns_id = _sns.publish(TopicArn=ev["snsTopicArn"], Subject=subj, Message=msg)["MessageId"]
         except Exception as e:  # noqa: BLE001
             log.warning("sns publish failed: %s", e)
-    store.append_feed(eid, {"type": "notify", "snsMessageId": sns_id,
-                            "text": f"Status {old_status or '—'} → {status}: announcement ({gen.get('source')}), "
-                                    f"Polly audio ({', '.join(k for k in audio if not k.endswith('_error')) or 'none'})"
-                                    + (f", SNS email {sns_id[:8]}…" if sns_id else "")})
+    from dawnready.pipeline import WORD
+    parts = [f"Status changed from {WORD.get(old_status, old_status or '—')} to {WORD.get(status, status)}",
+             "announcement published in 3 languages"]
+    if any(not k.endswith("_error") for k in audio):
+        parts.append("audio ready")
+    if sns_id:
+        parts.append("subscribers emailed")
+    store.append_feed(eid, {"type": "notify", "snsMessageId": sns_id, "source": gen.get("source"),
+                            "text": "; ".join(parts) + "."})
 
 
 def handler(event, _context):

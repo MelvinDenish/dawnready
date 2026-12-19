@@ -4,7 +4,9 @@ import type { Decision } from '../lib/types'
 
 interface Item { at: string; decision: Decision; score: number | null; trigger: string; simulated?: boolean }
 
-export default function Timeline({ items }: { items: Item[] }) {
+const SIMPLE = (t: string) => t.startsWith('scheduled') ? 'Automatic check' : t === 'groundcheck' ? 'Ground photo' : t === 'crowd' ? 'Crowd reports' : t === 'simulation' ? 'Drill' : 'Organiser check'
+
+export default function Timeline({ items, simple }: { items: Item[]; simple?: boolean }) {
   if (!items.length) return <p className="text-sm text-slate-ink">No checks yet.</p>
   const asc = [...items].reverse()
   return (
@@ -19,7 +21,7 @@ export default function Timeline({ items }: { items: Item[] }) {
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: meta(a.decision).color }} />
             <span className="font-semibold">{meta(a.decision).word}</span>
             {a.score != null && <span className="text-slate-ink">{a.score}</span>}
-            <span className="truncate text-slate-ink">{triggerLabel(a.trigger)}{a.simulated ? ' (drill)' : ''}</span>
+            <span className="truncate text-slate-ink">{simple ? SIMPLE(a.trigger) : triggerLabel(a.trigger)}{a.simulated && a.trigger !== 'simulation' ? ' (drill)' : ''}</span>
           </li>
         ))}
       </ol>

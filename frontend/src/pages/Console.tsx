@@ -20,6 +20,7 @@ import AwsTrace from '../components/AwsTrace'
 import Copilot from '../components/Copilot'
 import HistoryChart from '../components/HistoryChart'
 import { Button, ErrorNote, Section, Spinner, inputCls } from '../components/ui'
+import { useTech } from '../lib/tech'
 
 const TABS = [
   ['overview', 'Overview'], ['window', 'Start window'], ['ground', 'GroundCheck'], ['announce', 'Announce'],
@@ -30,6 +31,7 @@ type Tab = typeof TABS[number][0]
 export default function Console() {
   const { id = '' } = useParams()
   const [tab, setTab] = useState<Tab>('overview')
+  const [tech] = useTech()
   const qc = useQueryClient()
   const evq = useQuery({
     queryKey: ['event', id], refetchInterval: 15000,
@@ -72,7 +74,7 @@ export default function Console() {
 
       <nav className="no-print sticky top-0 z-20 -mx-4 mt-6 bg-fog/95 backdrop-blur sm:mx-0" aria-label="Event sections">
         <div className="flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden">
-          {TABS.map(([k, label]) => (
+          {TABS.filter(([k]) => tech || k !== 'aws').map(([k, label]) => (
             <button key={k} onClick={e => { setTab(k); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }} aria-current={tab === k}
               className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold ${tab === k ? 'bg-ink text-white' : 'text-ink hover:bg-ink/5'}`}>{label}</button>
           ))}
@@ -84,11 +86,12 @@ export default function Console() {
         {tab === 'overview' && latest && (
           <>
             <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr]">
-              <Section title="Why this decision" note={latest.advisory?.summary}>
-                {a0 ? <RuleTrace items={a0.ruleTrace} /> : (
+              <Section title="Why this decision"
+                note={latest.advisory?.summary && !latest.advisory.summary.startsWith(latest.headline) ? latest.advisory.summary : undefined}>
+                {a0 ? <RuleTrace items={a0.ruleTrace} tech={tech} /> : (
                   <ul className="space-y-2">{latest.reasons.map(r => <li key={r}>{r}</li>)}</ul>
                 )}
-                {latest.adjustments?.length ? <p className="mt-3 text-xs text-slate-ink">Thresholds adjusted: {latest.adjustments.join('; ')}.</p> : null}
+                {latest.adjustments?.length ? <p className="mt-3 text-xs text-slate-ink">Limits adjusted for this event: {latest.adjustments.map(a => a.split(' → ')[0]).join('; ')}.</p> : null}
               </Section>
               <Section title="Conditions at the start time">
                 <Readings env={latest.env} compact />
@@ -101,7 +104,7 @@ export default function Console() {
                 {latest.advisory?.sensitiveNote && <p className="mt-4 rounded-xl bg-white p-3 text-sm"><strong>Sensitive groups:</strong> {latest.advisory.sensitiveNote}</p>}
               </Section>
             </div>
-            <Schedules ev={ev} />
+            <Schedules ev={ev} tech={tech} />
             <Section title="Activity" note="Everything DawnReady did for this event, newest first.">
               <ul className="space-y-2 text-sm">
                 {(ev.feed ?? []).slice(0, 14).map((f, i) => (
@@ -112,7 +115,7 @@ export default function Console() {
           </>
         )}
         {tab === 'window' && <Section title="Best start window" note="Hourly readiness from 4 AM to 11 AM at every venue, using the forecast."><DawnWindow ev={ev} /></Section>}
-        {tab === 'ground' && <GroundTab ev={ev} />}
+        {tab === 'ground' && <GroundTab ev={ev} tech={tech} />}
         {tab === 'announce' && <Section title="Announcements" note="Drafted in English, Hindi and Tamil. Sent automatically by email whenever the status changes; send to WhatsApp groups with one tap."><Announcements ev={ev} /></Section>}
         {tab === 'history' && (
           <Section title="How the morning evolved" note="Every assessment is kept, never overwritten.">
@@ -122,7 +125,7 @@ export default function Console() {
           </Section>
         )}
         {tab === 'ask' && <Section title="Ask DawnReady" note="Answers come from this event's live assessment and the same rules engine, never from guesswork."><Copilot eventId={id} /></Section>}
-        {tab === 'aws' && (
+        {tab === 'aws' && tech && (
           <Section title="AWS trace for the latest check" note="What ran, where, and how long it took.">
             <AwsTrace a={a0} />
             <p className="mt-4 text-sm text-slate-ink">Pending EventBridge schedules and CloudWatch dashboard <code>dawnready-ops</code> show the same pipeline from the AWS side.</p>
@@ -134,7 +137,7 @@ export default function Console() {
   )
 }
 
-function Schedules({ ev }: { ev: EventItem }) {
+function Schedules({ ev, tech }: { ev: EventItem; tech: boolean }) {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['schedules', ev.eventId, ev.updatedAt], queryFn: () => api<{ schedules: ScheduleInfo[] }>(`/events/${ev.eventId}/schedules`) })
   const test = useMutation({
@@ -142,14 +145,14 @@ function Schedules({ ev }: { ev: EventItem }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['schedules', ev.eventId] }),
   })
   return (
-    <Section title="Automatic checks" note="Amazon EventBridge Scheduler runs each check in Asia/Kolkata time. A Hold or Recheck adds a follow-up automatically."
-      action={<Button variant="ghost" onClick={() => test.mutate()} busy={test.isPending}><AlarmClock className="h-4 w-4" />Run a scheduled check in 2 min</Button>}>
+    <Section title="Automatic checks" note="DawnReady checks again at each of these times on its own. A Hold or Recheck adds extra checks every 30 minutes before the start."
+      action={tech ? <Button variant="ghost" onClick={() => test.mutate()} busy={test.isPending}><AlarmClock className="h-4 w-4" />Run a scheduled check in 2 min</Button> : undefined}>
       {q.data?.schedules.length ? (
         <ol className="space-y-2">
           {q.data.schedules.map(s => (
             <li key={s.name} className="flex flex-wrap items-baseline gap-x-3 text-sm">
               <span className="w-24 shrink-0 font-semibold tabular-nums">{time(s.at)}</span>
-              <span>{s.label ?? triggerLabel(s.trigger ?? '')}</span>
+              <span>{(s.label ?? triggerLabel(s.trigger ?? '')).replace(/ — (DELAY|STOP|REASSESS)$/, '').replace('Auto-reassess', 'Automatic recheck')}</span>
               <span className="text-slate-ink">{relative(s.at)}</span>
             </li>
           ))}
@@ -160,18 +163,18 @@ function Schedules({ ev }: { ev: EventItem }) {
   )
 }
 
-function GroundTab({ ev }: { ev: EventItem }) {
+function GroundTab({ ev, tech }: { ev: EventItem; tech: boolean }) {
   const qc = useQueryClient()
   const obs = useQuery({ queryKey: ['obs', ev.eventId, ev.updatedAt], queryFn: () => api<{ observations: Observation[] }>(`/events/${ev.eventId}/observations`) })
   return (
     <div className="grid gap-10 lg:grid-cols-2">
       <Section title="Check the ground" note="Optional. A photo from the venue raises confidence and catches fog the forecast missed.">
-        <Capture eventId={ev.eventId} mode="organiser" onDone={() => { qc.invalidateQueries({ queryKey: ['event', ev.eventId] }); qc.invalidateQueries({ queryKey: ['obs', ev.eventId] }) }} />
+        <Capture eventId={ev.eventId} mode="organiser" showRaw={tech} onDone={() => { qc.invalidateQueries({ queryKey: ['event', ev.eventId] }); qc.invalidateQueries({ queryKey: ['obs', ev.eventId] }) }} />
         <p className="mt-4 text-sm text-slate-ink">No one at the venue? DawnReady still decides from the forecast and labels the result "forecast only". <Link to="/kit" className="underline">Print the marker kit</Link> for metre-level readings.</p>
       </Section>
       <Section title="Recent photos">
         <div className="space-y-4">
-          {obs.data?.observations.filter(o => o.status !== 'uploading').map(o => <ObservationView key={o.obsId} o={o} showRaw />)}
+          {obs.data?.observations.filter(o => o.status !== 'uploading').map(o => <ObservationView key={o.obsId} o={o} showRaw={tech} />)}
           {obs.data && !obs.data.observations.length && <p className="text-sm text-slate-ink">No photos yet.</p>}
         </div>
       </Section>
@@ -229,6 +232,7 @@ function ShareTab({ ev, links, onDrill, drillBusy }: { ev: EventItem; links: Lin
           <Button variant="ghost" busy={drillBusy} onClick={() => onDrill({ data_outage: true })}><FlaskConical className="h-4 w-4" />Data outage</Button>
         </div>
       </Section>
+      <TechToggle />
       <Section title="Cancel event">
         <Button variant="danger" disabled={ev.status === 'CANCELLED'} busy={cancel.isPending} onClick={() => { if (confirm('Cancel this event? Participants will be notified.')) cancel.mutate() }}>Cancel event and notify</Button>
       </Section>
@@ -258,6 +262,19 @@ function Subscribers({ eventId }: { eventId: string }) {
       <Button className="mt-2" variant="ghost" busy={add.isPending} disabled={!emails.trim()} onClick={() => add.mutate()}>Send invitations</Button>
       {add.isSuccess && <p className="mt-2 text-sm text-go">Invited {add.data.invited}{add.data.alreadySubscribed ? `; ${add.data.alreadySubscribed} were already on the list` : ''}. They must confirm the AWS email.</p>}
       <ErrorNote error={add.error} />
+    </Section>
+  )
+}
+
+
+function TechToggle() {
+  const [tech, setTech] = useTech()
+  return (
+    <Section title="Technical details" note="For demos and troubleshooting. Adds the AWS trace tab, rule codes, raw image-analysis labels and a test-check button.">
+      <label className="flex items-center gap-3 text-sm">
+        <input type="checkbox" checked={tech} onChange={e => setTech(e.target.checked)} />
+        Show technical details on this device
+      </label>
     </Section>
   )
 }

@@ -6,6 +6,7 @@ import type { EventItem, Latest } from '../lib/types'
 import { relative, time } from '../lib/format'
 import StatusHero from '../components/StatusHero'
 import { Logo } from '../components/Shell'
+import Snowfall from '../components/Snowfall'
 
 const DEMO_ID = (cfg as { demoEventId?: string }).demoEventId
 
@@ -43,7 +44,9 @@ export default function Landing() {
   const ev = demo.data?.event
   return (
     <div className="min-h-screen">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+      <div className="relative overflow-hidden" style={{ background: 'linear-gradient(180deg,#C9DEF0 0%,#DCE9F5 45%,#EEF1F4 100%)' }}>
+      <Snowfall />
+      <header className="relative mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <Logo />
         <nav className="flex gap-1 text-sm">
           <Link to="/login" className="rounded-lg px-3 py-1.5 font-semibold hover:bg-ink/5">Sign in</Link>
@@ -51,8 +54,7 @@ export default function Landing() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 sm:px-6">
-        <section className="grid items-end gap-8 pb-12 pt-6 lg:grid-cols-[1fr_1.15fr]">
+      <section className="relative mx-auto grid max-w-6xl items-end gap-8 px-4 pb-14 pt-6 sm:px-6 lg:grid-cols-[1fr_1.15fr]">
           <div>
             <h1 className="display text-[clamp(2.8rem,6.5vw,5.4rem)] font-extrabold leading-[0.92]">Know before the starting line.</h1>
             <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-slate-ink">
@@ -70,9 +72,12 @@ export default function Landing() {
               subtitle={ev ? <>Live now. Starts {relative(ev.startTime)} at {time(ev.startTime)}</> : 'Illustrative values'} />
             <p className="mt-2 text-xs text-slate-ink">The fog in this picture is drawn from the real visibility reading; the haze tint follows the air-quality estimate.</p>
           </div>
-        </section>
+      </section>
+      </div>
 
-        <section className="grid gap-10 border-t border-ink/10 py-12 md:grid-cols-3">
+      <main className="mx-auto max-w-6xl px-4 sm:px-6">
+
+        <section className="grid gap-10 py-12 md:grid-cols-3">
           {[
             ['Forecast', 'Hourly visibility, humidity, wind, rain and PM2.5/PM10 for the exact venue, scored against limits for your activity: a marathon is held to stricter air limits than a yoga session.'],
             ['Ground truth', 'Anyone at the venue can upload a photo. Printed DR-25 to DR-200 markers give a metre-level reading, and it overrides the forecast when the two disagree. No photo? The decision still runs, labelled forecast-only.'],
@@ -112,7 +117,7 @@ export default function Landing() {
         </section>
       </main>
       <footer className="mx-auto max-w-6xl border-t border-ink/10 px-4 py-8 text-sm text-slate-ink sm:px-6">
-        DawnReady, built for Winter Hacks 2026. Weather and air-quality data from Open-Meteo (CAMS). Decision support, not a medical device.
+        DawnReady, built by Team Snowflake for Winter Hacks 2026. Weather and air-quality data from Open-Meteo (CAMS). Decision support, not a medical device.
       </footer>
     </div>
   )

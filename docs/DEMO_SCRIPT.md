@@ -9,22 +9,23 @@ The judges see only the video, so every scene shows AWS doing real work.
 ## Before recording (about 15 minutes)
 
 1. **Demo data is always fresh.** Every day at 12:00 IST an EventBridge schedule (`dawnready-roll-demo`) moves the two demo events, *Inter-College Football Finals* (Delhi) and *Marina Dawn 5K* (Chennai), to the next morning and reassesses them. You don't need to re-seed. To record your own wizard run, create a new event during recording; don't edit the demo ones.
-2. **Sign in** at https://main.d2cmngpdsjbqtz.amplifyapp.com/login as `demo-organiser@dawnready.app`. The password is in `scripts/.secrets.json`. Alternatively, sign up with your own email (the code arrives by email).
-3. **Subscribe a team inbox for the email shot.** Either:
+2. **Turn on technical details.** Open any event, go to **Share & controls → Technical details**, and tick the box. This shows the **AWS trace** tab, rule codes, the raw Rekognition labels and the **Run a scheduled check in 2 min** button. They're hidden from normal organisers, and the setting only applies to this browser.
+3. **Sign in** at https://main.d2cmngpdsjbqtz.amplifyapp.com/login as `demo-organiser@dawnready.app`. The password is in `scripts/.secrets.json`. Alternatively, sign up with your own email (the code arrives by email).
+4. **Subscribe a team inbox for the email shot.** Either:
    - in the console go to **Share & controls → Email alerts → Send invitations**, or
    - on the public page use **Get updates**.
 
    Then click **Confirm subscription** in the AWS email. Only confirmed addresses receive alerts.
-4. **Have a fog photo ready:**
+5. **Have a fog photo ready:**
    - a real foggy-ground photo, ideally with printed DR markers (`/kit`), or
    - `assets/samples/fog_dr25.jpg`
-5. **Open these AWS console tabs** in region **ap-south-1 (Mumbai)**:
+6. **Open these AWS console tabs** in region **ap-south-1 (Mumbai)**:
    - **EventBridge → Scheduler → Schedules**, filtered to schedule group `dawnready`
    - **CloudWatch → Dashboards → `dawnready-ops`**
    - **Lambda → `dawnready-assess` → Monitor → View CloudWatch logs**
    - **S3 → `dawnready-media-…` → `photos/`**
-6. **Phone view:** have a phone, or Chrome DevTools device mode at 390 px wide, showing the public page `/e/<eventId>`.
-7. **Dry run:** click **Run a scheduled check in 2 min** about 2.5 minutes before you reach that scene, so the schedule fires on camera.
+7. **Phone view:** have a phone, or Chrome DevTools device mode at 390 px wide, showing the public page `/e/<eventId>`.
+8. **Dry run:** click **Run a scheduled check in 2 min** about 2.5 minutes before you reach that scene, so the schedule fires on camera.
 
 ---
 
