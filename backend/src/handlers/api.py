@@ -25,6 +25,35 @@ BUCKET = os.environ.get("BUCKET", "")
 APP_URL = os.environ.get("APP_URL", "http://localhost:5173").rstrip("/")
 _s3 = boto3.client("s3", config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}))
 _sns = boto3.client("sns")
+_geo = None
+
+
+def _geo_client():
+    global _geo
+    if _geo is None:
+        _geo = boto3.client("geo-places")
+    return _geo
+
+
+def _mask(email: str) -> str:
+    user, _, dom = email.partition("@")
+    return (user[:2] + "***@" + dom) if dom else "***"
+
+
+def _subscriptions(topic: str) -> list[dict]:
+    out, token = [], None
+    while True:
+        kw = {"TopicArn": topic, **({"NextToken": token} if token else {})}
+        r = _sns.list_subscriptions_by_topic(**kw)
+        for x in r.get("Subscriptions", []):
+            if x.get("Protocol") == "email":
+                arn = x.get("SubscriptionArn", "")
+                out.append({"email": x.get("Endpoint", ""),
+                            "status": "pending" if arn.startswith("PendingConfirmation") else
+                                      "confirmed" if arn.startswith("arn:") else "deleted"})
+        token = r.get("NextToken")
+        if not token:
+            return out
 
 MAX_UPLOAD = 10 * 1024 * 1024
 CROWD_TYPES = {"worsening", "improving", "rain", "slippery", "smoke"}
@@ -179,6 +208,11 @@ def create_event(event, b, ctx=None):
     except Exception as e:  # noqa: BLE001
         log.warning("sns topic failed: %s", e)
     store.put_event(ev)
+    if b.get("notifyMe") and claims.get("email") and ev.get("snsTopicArn"):
+        try:
+            _sns.subscribe(TopicArn=ev["snsTopicArn"], Protocol="email", Endpoint=claims["email"])
+        except Exception as e:  # noqa: BLE001
+            log.warning("organiser subscribe failed: %s", e)
     try:
         ev["schedules"] = schedule.create_checkpoints(eid, ev["startTime"])
         store.update_event(eid, {"schedules": ev["schedules"]})
@@ -367,6 +401,57 @@ def organizer_presign(event, b, eid, ctx=None):
     return 200, _presign_photo(eid, "organiser", True, None, b.get("note"), b.get("contentType", "image/jpeg"))
 
 
+def places(event, _b, ctx=None):
+    qs = event.get("queryStringParameters") or {}
+    q = str(qs.get("q", "")).strip()[:120]
+    if len(q) < 3:
+        return 200, {"results": []}
+    try:
+        bias = [float(qs["lon"]), float(qs["lat"])] if qs.get("lat") and qs.get("lon") else [78.9, 22.5]
+    except ValueError:
+        bias = [78.9, 22.5]
+    r = _geo_client().search_text(QueryText=q, BiasPosition=bias, Filter={"IncludeCountries": ["IND"]},
+                                  MaxResults=8)
+    return 200, {"source": "Amazon Location Service", "results": [
+        {"name": i.get("Title", "")[:80], "label": (i.get("Address") or {}).get("Label", "")[:160],
+         "lon": i["Position"][0], "lat": i["Position"][1], "type": i.get("PlaceType")}
+        for i in r.get("ResultItems", []) if i.get("Position")]}
+
+
+def list_subscribers(event, _b, eid, ctx=None):
+    ev = _owned(event, eid)
+    if not ev.get("snsTopicArn"):
+        return 200, {"subscribers": [], "confirmed": 0, "pending": 0}
+    subs = [x for x in _subscriptions(ev["snsTopicArn"]) if x["status"] != "deleted"]
+    return 200, {"subscribers": [{"email": _mask(x["email"]), "status": x["status"]} for x in subs],
+                 "confirmed": sum(x["status"] == "confirmed" for x in subs),
+                 "pending": sum(x["status"] == "pending" for x in subs)}
+
+
+def add_subscribers(event, b, eid, ctx=None):
+    ev = _owned(event, eid)
+    if not ev.get("snsTopicArn"):
+        raise HttpError(409, "this event has no notification topic")
+    raw = b.get("emails") or []
+    if isinstance(raw, str):
+        raw = re.split(r"[\s,;]+", raw)
+    emails = []
+    for e in raw:
+        e = str(e).strip().lower()
+        if e and re.fullmatch(r"[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,}", e) and e not in emails:
+            emails.append(e)
+    if not emails:
+        raise HttpError(400, "add at least one valid email address")
+    if len(emails) > 50:
+        raise HttpError(400, "add at most 50 addresses at a time")
+    existing = {x["email"].lower() for x in _subscriptions(ev["snsTopicArn"]) if x["status"] != "deleted"}
+    new = [e for e in emails if e not in existing]
+    for e in new:
+        _sns.subscribe(TopicArn=ev["snsTopicArn"], Protocol="email", Endpoint=e)
+    store.append_feed(eid, {"type": "subscribe", "text": f"Organiser invited {len(new)} email subscriber(s)"})
+    return 200, {"invited": len(new), "alreadySubscribed": len(emails) - len(new)}
+
+
 # ------------------------------------------------------------------ public
 def public_event(_event, _b, eid, ctx=None):
     ev = store.get_event(eid)
@@ -485,6 +570,7 @@ ROUTES = [
     ("POST", rf"/public/events/{_ID}/reports", public_report),
     ("POST", rf"/public/events/{_ID}/groundcheck/presign", public_presign),
     ("GET", rf"/public/events/{_ID}/observations/{_ID}", public_observation),
+    ("GET", r"/places", places),
     ("POST", r"/events", create_event),
     ("GET", r"/events", list_events),
     ("GET", rf"/events/{_ID}", get_event),
@@ -499,6 +585,8 @@ ROUTES = [
     ("DELETE", rf"/events/{_ID}/override", clear_override),
     ("POST", rf"/events/{_ID}/announcements", announcements),
     ("POST", rf"/events/{_ID}/notify", notify),
+    ("GET", rf"/events/{_ID}/subscribers", list_subscribers),
+    ("POST", rf"/events/{_ID}/subscribers", add_subscribers),
     ("POST", rf"/events/{_ID}/copilot", ask),
     ("GET", rf"/events/{_ID}/report", report),
     ("GET", rf"/events/{_ID}/observations", organizer_observations),
@@ -514,7 +602,7 @@ def handler(event, context):
         for m, pattern, fn in ROUTES:
             mt = re.fullmatch(pattern, path)
             if m == method and mt:
-                if path.startswith("/events") and not _claims(event).get("sub"):
+                if (path.startswith("/events") or path == "/places") and not _claims(event).get("sub"):
                     raise HttpError(401, "sign in required")
                 b = _body(event) if method in ("POST", "PATCH") else {}
                 status, body = fn(event, b, *mt.groups(), ctx=req_id)

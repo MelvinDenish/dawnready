@@ -10,7 +10,11 @@ The judges see only the video, so every scene shows AWS doing real work.
 
 1. **Demo data is always fresh.** Every day at 12:00 IST an EventBridge schedule (`dawnready-roll-demo`) moves the two demo events, *Inter-College Football Finals* (Delhi) and *Marina Dawn 5K* (Chennai), to the next morning and reassesses them. You don't need to re-seed. To record your own wizard run, create a new event during recording; don't edit the demo ones.
 2. **Sign in** at https://main.d2cmngpdsjbqtz.amplifyapp.com/login as `demo-organiser@dawnready.app`. The password is in `scripts/.secrets.json`. Alternatively, sign up with your own email (the code arrives by email).
-3. **Subscribe a team inbox for the email shot.** On the demo event's public page, subscribe a team inbox under *Get updates*, then click **Confirm subscription** in the AWS email.
+3. **Subscribe a team inbox for the email shot.** Either:
+   - in the console go to **Share & controls → Email alerts → Send invitations**, or
+   - on the public page use **Get updates**.
+
+   Then click **Confirm subscription** in the AWS email. Only confirmed addresses receive alerts.
 4. **Have a fog photo ready:**
    - a real foggy-ground photo, ideally with printed DR markers (`/kit`), or
    - `assets/samples/fog_dr25.jpg`
@@ -29,7 +33,7 @@ The judges see only the video, so every scene shows AWS doing real work.
 | Time | Screen | Action | Narration |
 |---|---|---|---|
 | **0:00–0:15** | Landing page, the fog hero | Slow scroll over the hero | "It's 5:45 on a December morning in Delhi. Forty players are on their way to a final, and nobody knows the ground is buried in fog and the air is 'Poor'. DawnReady fixes the six-AM problem." |
-| **0:15–0:40** | *Plan an event* wizard | Name the event, pick **Football, high intensity**, click the **JLN Stadium** preset, **add an indoor backup venue**, turn on **sensitive-group mode**, click **Create** | "An organiser adds the venue, the activity and who's playing. Sensitive-group mode tightens the limits for kids or asthma. Creating the event runs a first check and schedules the rest with **Amazon EventBridge Scheduler**: three hours, sixty and thirty minutes before, and at the start." |
+| **0:15–0:40** | *Plan an event* wizard | Name the event, pick **Football, high intensity**, type your college name in the search (Amazon Location Service finds it), **add an indoor backup venue**, turn on **sensitive-group mode**, click **Create** | "An organiser adds the venue, the activity and who's playing. Sensitive-group mode tightens the limits for kids or asthma. Creating the event runs a first check and schedules the rest with **Amazon EventBridge Scheduler**: three hours, sixty and thirty minutes before, and at the start." |
 | **0:40–1:05** | Console Overview: **Hold** hero, rule trace, readings | Point at the rule trace, then the AQI bar and its source note | "This is live Delhi data for tomorrow morning. Estimated AQI is in the 'Poor' band at kick-off, so the decision is **Hold**. Every reason names the rule, the limit and the data source. Rules decide; AI never does." |
 | **1:05–1:20** | AWS console: Scheduler schedules list, then CloudWatch log line | Show the `dr-<id>-t-30` and `-test-` schedules. Cut to the `assess` log line `assessment … → DELAY (trigger scheduled:test, schedule dr-…)` | "Each check is a real one-time EventBridge schedule in IST. It invokes our assessment **Lambda**, which logs which schedule fired it." |
 | **1:20–1:50** | **GroundCheck** tab | Upload the fog photo, wait for the result (marker boxes plus "Severely obscured, DR-25 readable"). The hero turns **Stop** and the red "Forecast and ground disagree" banner appears | "The forecast says visibility is fine. The first person at the ground uploads a photo straight to **S3**. **Amazon Rekognition** reads our printed distance markers: only the 25-metre sign is legible. Ground truth beats the forecast, so it's **Stop**. A photo is optional; without one the decision is labelled forecast-only." |

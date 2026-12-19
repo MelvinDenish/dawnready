@@ -87,8 +87,9 @@ flowchart LR
 | **Amazon S3** | Ground photos (browser uploads via presigned POST, size and type enforced) and Polly audio |
 | **Amazon Rekognition** | `DetectLabels` (scene + image quality) and `DetectText` (DR marker ladder) for visibility classification |
 | **Amazon Bedrock** | Explanations, checklists, EN/HI/TA announcements, copilot, post-event report, all validated against the rules |
-| **Amazon Polly** | Neural Hindi and Indian-English audio announcements |
-| **Amazon SNS** | Per-event topics; participants subscribe by email |
+| **Amazon Polly** | Neural Hindi and Indian-English audio announcements. Polly has no Tamil voice, so Tamil plays through the device's own text-to-speech where it is installed (common on Android) |
+| **Amazon SNS** | One topic per event. The organiser can opt in at creation, invite participant emails from the console (with a confirmed or pending list), and participants can subscribe themselves on the public page. Every address confirms once through the AWS email |
+| **Amazon Location Service** | Venue search in the wizard (Places `SearchText`, India-biased): finds stadiums, colleges, parks and grounds, not just cities |
 | **AWS Amplify Hosting** | Serves the React app |
 | **Amazon CloudWatch + AWS X-Ray** | Logs, the `dawnready-ops` dashboard, an error alarm, and traces on every function |
 | **AWS CloudFormation** (SAM transform) | The whole backend is one template: [`infra/template.yaml`](infra/template.yaml) |

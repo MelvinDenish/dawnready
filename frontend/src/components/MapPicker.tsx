@@ -3,9 +3,10 @@ import { MapContainer, TileLayer, CircleMarker, Tooltip, useMap, useMapEvents } 
 import 'leaflet/dist/leaflet.css'
 import { Search } from 'lucide-react'
 import type { Venue } from '../lib/types'
+import { api } from '../lib/api'
 import { inputCls } from './ui'
 
-interface Hit { name: string; latitude: number; longitude: number; admin1?: string; country?: string }
+interface Hit { name: string; label?: string; lat: number; lon: number }
 
 function Clicker({ onPick }: { onPick: (lat: number, lon: number) => void }) {
   useMapEvents({ click: e => onPick(e.latlng.lat, e.latlng.lng) })
@@ -32,30 +33,43 @@ export default function MapPicker({ venues, active, onChange }: { venues: Venue[
   const cur = venues[active]
   const [fly, setFly] = useState<[number, number] | undefined>(cur ? [cur.lat, cur.lon] : undefined)
 
+  const [searching, setSearching] = useState(false)
   useEffect(() => {
     if (q.trim().length < 3) { setHits([]); return }
     const t = setTimeout(async () => {
+      setSearching(true)
       try {
-        const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&countryCode=IN`)
-        const j = await r.json()
-        setHits(j.results ?? [])
-      } catch { setHits([]) }
-    }, 300)
+        // Amazon Location Service: finds stadiums, colleges, parks and grounds, biased to the map area
+        const bias = cur?.lat ? `&lat=${cur.lat}&lon=${cur.lon}` : ''
+        const r = await api<{ results: Hit[] }>(`/places?q=${encodeURIComponent(q)}${bias}`)
+        if (r.results.length) { setHits(r.results); return }
+        throw new Error('no results')
+      } catch {
+        try {  // fallback: Open-Meteo city/town geocoder
+          const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&countryCode=IN`)
+          const j = await r.json()
+          setHits((j.results ?? []).map((h: { name: string; admin1?: string; latitude: number; longitude: number }) =>
+            ({ name: h.name, label: h.admin1, lat: h.latitude, lon: h.longitude })))
+        } catch { setHits([]) }
+      } finally { setSearching(false) }
+    }, 400)
     return () => clearTimeout(t)
-  }, [q])
+  }, [q])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (v: Venue) => { onChange(v); setFly([v.lat, v.lon]); setHits([]); setQ('') }
   return (
     <div className="space-y-3">
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-ink" aria-hidden />
-        <input className={`${inputCls} pl-9`} value={q} onChange={e => setQ(e.target.value)} placeholder="Search a city or area, then click the exact ground on the map" aria-label="Search location" />
+        <input className={`${inputCls} pl-9`} value={q} onChange={e => setQ(e.target.value)} placeholder="Search a stadium, college, park or area" aria-label="Search location" />
+        {searching && <span className="absolute right-3 top-3 text-xs text-slate-ink">Searching…</span>}
         {hits.length > 0 && (
           <ul className="absolute z-[1000] mt-1 w-full overflow-hidden rounded-xl border border-ink/10 bg-white shadow-lg">
             {hits.map(h => (
-              <li key={`${h.latitude},${h.longitude}`}>
-                <button type="button" className="w-full px-4 py-2 text-left text-sm hover:bg-fog" onClick={() => pick({ name: `${h.name}${h.admin1 ? `, ${h.admin1}` : ''}`, lat: h.latitude, lon: h.longitude })}>
-                  {h.name}<span className="text-slate-ink">{h.admin1 ? `, ${h.admin1}` : ''}</span>
+              <li key={`${h.lat},${h.lon}`}>
+                <button type="button" className="w-full px-4 py-2 text-left text-sm hover:bg-fog" onClick={() => pick({ name: h.name, lat: h.lat, lon: h.lon })}>
+                  <span className="font-semibold">{h.name}</span>
+                  {h.label && h.label !== h.name && <span className="block truncate text-xs text-slate-ink">{h.label}</span>}
                 </button>
               </li>
             ))}

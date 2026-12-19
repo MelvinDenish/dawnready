@@ -246,8 +246,13 @@ Resources:
             Resource: "*"
           - Sid: Notify
             Effect: Allow
-            Action: [sns:CreateTopic, sns:Subscribe, sns:Publish, sns:TagResource, sns:GetTopicAttributes]
+            Action: [sns:CreateTopic, sns:Subscribe, sns:Publish, sns:TagResource, sns:GetTopicAttributes,
+                     sns:ListSubscriptionsByTopic]
             Resource: !Sub arn:aws:sns:${AWS::Region}:${AWS::AccountId}:dawnready-*
+          - Sid: Places
+            Effect: Allow
+            Action: geo-places:SearchText
+            Resource: !Sub arn:aws:geo-places:${AWS::Region}::provider/default
           - Sid: Schedules
             Effect: Allow
             Action: [scheduler:CreateSchedule, scheduler:DeleteSchedule, scheduler:GetSchedule,
@@ -289,6 +294,9 @@ Resources:
         EventsPost:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: "/events", Method: POST }
+        Places:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: "/places", Method: GET }
         EventsProxyGet:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: "/events/{proxy+}", Method: GET }

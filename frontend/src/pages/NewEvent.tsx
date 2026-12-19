@@ -28,13 +28,14 @@ export default function NewEvent() {
   const [active, setActive] = useState(0)
   const [headcount, setHeadcount] = useState(40)
   const [sensitive, setSensitive] = useState(false)
+  const [notifyMe, setNotifyMe] = useState(true)
   const profiles = useQuery({ queryKey: ['profiles'], queryFn: () => api<{ profiles: ProfileInfo[] }>('/public/profiles') })
   const prof = profiles.data?.profiles.find(p => p.id === activity)
 
   const create = useMutation({
     mutationFn: () => api<{ event: EventItem }>('/events', {
       body: { name, activity, intensity: intensity ?? prof?.default_intensity, startTime: istLocalToIso(start), durationMin: duration,
-        headcount, sensitive, venues: venues.filter(v => v.lat) },
+        headcount, sensitive, notifyMe, venues: venues.filter(v => v.lat) },
     }),
     onSuccess: r => nav(`/events/${r.event.eventId}?created=1`),
   })
@@ -120,6 +121,11 @@ export default function NewEvent() {
               <input type="checkbox" className="mt-1" checked={sensitive} onChange={e => setSensitive(e.target.checked)} />
               <span><span className="font-semibold">Sensitive-group mode</span>
                 <span className="block text-sm text-slate-ink">Turn on if children, older adults or people with asthma or heart and lung conditions are taking part. Air-quality and visibility limits become one step stricter.</span></span>
+            </label>
+            <label className="flex gap-3 rounded-2xl bg-white p-5">
+              <input type="checkbox" className="mt-1" checked={notifyMe} onChange={e => setNotifyMe(e.target.checked)} />
+              <span><span className="font-semibold">Email me when the status changes</span>
+                <span className="block text-sm text-slate-ink">AWS will send a one-time "Subscription confirmation" email to your sign-in address; click Confirm to start receiving alerts. You can add participants' emails after creating the event.</span></span>
             </label>
             <div className="rounded-2xl bg-white p-5 text-sm">
               <p className="font-semibold">Ready to create</p>

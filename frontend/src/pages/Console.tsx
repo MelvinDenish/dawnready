@@ -206,6 +206,7 @@ function ShareTab({ ev, links, onDrill, drillBusy }: { ev: EventItem; links: Lin
           <a href={`/e/${ev.eventId}/poster`} target="_blank" className="inline-flex items-center gap-2 rounded-xl border border-ink/20 bg-white px-4 py-2.5 text-sm font-semibold"><Printer className="h-4 w-4" />QR poster</a>
         </div>
       </Section>
+      <Subscribers eventId={ev.eventId} />
       <Section title="Override" note="You can proceed against a Hold with a written reason. It is logged and shown publicly. A Stop needs an explicit public acknowledgement.">
         {ev.override ? (
           <div className="space-y-3 text-sm"><p>Active override: "{ev.override.reason}"</p><Button variant="ghost" onClick={() => clear.mutate()} busy={clear.isPending}>Withdraw override</Button></div>
@@ -229,5 +230,31 @@ function ShareTab({ ev, links, onDrill, drillBusy }: { ev: EventItem; links: Lin
         <Button variant="danger" disabled={ev.status === 'CANCELLED'} busy={cancel.isPending} onClick={() => { if (confirm('Cancel this event? Participants will be notified.')) cancel.mutate() }}>Cancel event and notify</Button>
       </Section>
     </div>
+  )
+}
+
+
+function Subscribers({ eventId }: { eventId: string }) {
+  const qc = useQueryClient()
+  const [emails, setEmails] = useState('')
+  const q = useQuery({ queryKey: ['subs', eventId], refetchInterval: 20000,
+    queryFn: () => api<{ subscribers: { email: string; status: string }[]; confirmed: number; pending: number }>(`/events/${eventId}/subscribers`) })
+  const add = useMutation({
+    mutationFn: () => api<{ invited: number; alreadySubscribed: number }>(`/events/${eventId}/subscribers`, { body: { emails } }),
+    onSuccess: () => { setEmails(''); qc.invalidateQueries({ queryKey: ['subs', eventId] }) },
+  })
+  return (
+    <Section title="Email alerts" note="Everyone here gets an email from Amazon SNS whenever the status changes. Each person must click Confirm in the AWS email once; participants can also subscribe themselves on the public page.">
+      {q.data && <p className="mb-3 text-sm"><strong>{q.data.confirmed}</strong> confirmed, <strong>{q.data.pending}</strong> waiting for confirmation</p>}
+      {q.data?.subscribers.length ? (
+        <ul className="mb-4 max-h-40 space-y-1 overflow-auto text-sm">
+          {q.data.subscribers.map((x, i) => <li key={i} className="flex justify-between gap-3"><span>{x.email}</span><span className={x.status === 'confirmed' ? 'text-go' : 'text-slate-ink'}>{x.status}</span></li>)}
+        </ul>
+      ) : null}
+      <textarea className={`${inputCls} min-h-20`} placeholder="Paste participant emails, separated by commas or new lines" value={emails} onChange={e => setEmails(e.target.value)} />
+      <Button className="mt-2" variant="ghost" busy={add.isPending} disabled={!emails.trim()} onClick={() => add.mutate()}>Send invitations</Button>
+      {add.isSuccess && <p className="mt-2 text-sm text-go">Invited {add.data.invited}{add.data.alreadySubscribed ? `; ${add.data.alreadySubscribed} were already on the list` : ''}. They must confirm the AWS email.</p>}
+      <ErrorNote error={add.error} />
+    </Section>
   )
 }
