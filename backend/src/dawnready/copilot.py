@@ -246,7 +246,8 @@ POLISH = SYSTEM + """
 
 You will receive the organiser's QUESTION, background CONTEXT and a DRAFT answer that is already factually correct.
 Rewrite the DRAFT so it reads like a natural, friendly reply to the QUESTION. You may reorder and reword it,
-but do NOT add any new facts, numbers, times, venues or Go/Hold/Stop words, and do not drop the suggestion."""
+but do NOT add any new facts, numbers, times, venues or Go/Hold/Stop words, and do not drop the suggestion.
+Do not end with a bare status word or label."""
 
 
 def ask(ev: dict, question: str, history: list[dict] | None = None) -> dict:
@@ -257,7 +258,7 @@ def ask(ev: dict, question: str, history: list[dict] | None = None) -> dict:
               f"DRAFT:\n{draft}\n\nReply with the rewritten answer only.")
     try:
         r = llm.call_text(POLISH, [{"role": "user", "text": prompt}], max_tokens=350)
-        ans = r["text"].strip().strip('"')
+        ans = re.sub(r"\s+(Go|Hold|Stop|Recheck)\.?\s*$", "", r["text"].strip().strip('"'))
         if polish_ok(draft, ans):
             return {"answer": ans, "source": "bedrock", "modelId": r["modelId"], "latencyMs": r["latencyMs"]}
         return {"answer": draft, "source": "rules-engine", "bedrockRejected": "rewrite changed facts"}
