@@ -448,7 +448,7 @@ def add_subscribers(event, b, eid, ctx=None):
     invited_today = [r for r in store.recent_crowd(eid, 24 * 60) if r.get("type") == "_invite"]
     recent_hashes = {r.get("emailHash") for r in invited_today}
     new = [e for e in emails if e not in existing and sha(e) not in recent_hashes]
-    if len(invited_today) + len(new) > 200:
+    if new and not store.reserve_quota(eid, "invite", len(new), 200, now_ist().strftime("%Y-%m-%d")):
         raise HttpError(429, "Invitation limit reached for today (200 per event). Share the public page so people can subscribe themselves.")
     for e in new:
         _sns.subscribe(TopicArn=ev["snsTopicArn"], Protocol="email", Endpoint=e)

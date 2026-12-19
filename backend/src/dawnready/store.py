@@ -123,5 +123,39 @@ def put_crowd(r: dict) -> None:
 
 def recent_crowd(event_id: str, minutes: int = 30) -> list[dict]:
     since = (now_ist() - timedelta(minutes=minutes)).isoformat()
-    r = crowd().query(KeyConditionExpression=Key("eventId").eq(event_id) & Key("sk").gte(since))
-    return [from_ddb(i) for i in r.get("Items", [])]
+    items, kw = [], {"KeyConditionExpression": Key("eventId").eq(event_id) & Key("sk").gte(since)}
+    while True:  # paginate: rate limits must never fail open on a 1 MB page boundary
+        r = crowd().query(**kw)
+        items += r.get("Items", [])
+        if "LastEvaluatedKey" not in r:
+            return [from_ddb(i) for i in items]
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+
+
+def reserve_quota(event_id: str, field: str, n: int, limit: int, day: str) -> bool:
+    """Atomically reserve n units of a per-event daily quota on the Events item. False if over the limit."""
+    from botocore.exceptions import ClientError
+    t = events()
+    try:  # same day: increment only if it stays within the limit
+        t.update_item(Key={"eventId": event_id},
+                      UpdateExpression="SET #c = #c + :n",
+                      ConditionExpression="#d = :day AND #c <= :room",
+                      ExpressionAttributeNames={"#c": f"{field}Count", "#d": f"{field}Day"},
+                      ExpressionAttributeValues={":n": n, ":day": day, ":room": limit - n})
+        return True
+    except ClientError as e:
+        if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
+            raise
+    if n > limit:
+        return False
+    try:  # new day (or first use): reset the counter
+        t.update_item(Key={"eventId": event_id},
+                      UpdateExpression="SET #c = :n, #d = :day",
+                      ConditionExpression="attribute_not_exists(#d) OR #d <> :day",
+                      ExpressionAttributeNames={"#c": f"{field}Count", "#d": f"{field}Day"},
+                      ExpressionAttributeValues={":n": n, ":day": day})
+        return True
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise
