@@ -143,7 +143,7 @@ def _with_media(ev: dict) -> dict:
 def _validate_event(b: dict, partial: bool = False) -> dict:
     out = {}
     if not partial or "name" in b:
-        name = str(b.get("name", "")).strip()
+        name = re.sub(r"[\x00-\x1f\x7f]", " ", str(b.get("name", ""))).strip()
         if not (3 <= len(name) <= 80):
             raise HttpError(400, "name must be 3-80 characters")
         out["name"] = name
@@ -175,7 +175,8 @@ def _validate_event(b: dict, partial: bool = False) -> dict:
                 raise HttpError(400, "venue lat/lon required") from e
             if not (-90 <= lat <= 90 and -180 <= lon <= 180):
                 raise HttpError(400, "venue coordinates out of range")
-            clean.append({"name": str(v.get("name") or "Venue")[:80], "lat": lat, "lon": lon,
+            clean.append({"name": re.sub(r"[\x00-\x1f\x7f]", " ", str(v.get("name") or "Venue")).strip()[:80] or "Venue",
+                          "lat": lat, "lon": lon,
                           "indoor": bool(v.get("indoor"))})
         out["venues"] = clean
     for k, lo, hi in (("durationMin", 15, 600), ("headcount", 1, 100000)):

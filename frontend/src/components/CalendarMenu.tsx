@@ -28,7 +28,8 @@ function outlookUrl(ev: Ev, link: string) {
 function icsUrl(ev: Ev, link: string) {
   const s = new Date(ev.startTime)
   const e = new Date(s.getTime() + (ev.durationMin ?? 90) * 60000)
-  const esc = (t: string) => t.replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n')
+  // RFC 5545 TEXT escaping; every CR/LF variant is neutralised so names can't inject ICS properties
+  const esc = (t: string) => t.replace(/\\/g, '\\\\').replace(/[,;]/g, '\\$&').replace(/\r\n|\r|\n/g, '\\n').replace(/[\u0000-\u001f\u007f]/g, '')
   const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DawnReady//EN', 'BEGIN:VEVENT', `UID:${ev.eventId}@dawnready`,
     `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(s)}`, `DTEND:${utc(e)}`, `SUMMARY:${esc(ev.name)}`,
     `LOCATION:${esc(ev.venues[0]?.name ?? '')}`, `DESCRIPTION:${esc(details(ev, link))}`, `URL:${link}`,
