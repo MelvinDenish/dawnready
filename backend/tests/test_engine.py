@@ -233,3 +233,27 @@ def test_copilot_polish_guard():
     assert not polish_ok(draft, "8 AM would be worse. Go at 5 AM.")                 # invented decision word
     assert not polish_ok(draft, "Try 7 AM instead, it is a Hold.")                    # invented time
     assert not polish_ok(draft, "5 AM is a Hold and totally safe for everyone.")      # safety claim
+
+
+def test_copilot_grounded_checker():
+    from dawnready.copilot import grounded_errors
+    slots = [{"time": "2026-12-20T05:00:00+05:30", "decision": "DELAY"}, {"time": "2026-12-20T08:00:00+05:30", "decision": "STOP"}]
+    ctx = {"_grid": [{"venue": {"name": "A"}, "slots": slots}], "now": {"decision": "Stop"},
+           "byHourAtMainVenue": [{"time": "5 AM", "decision": "Hold"}, {"time": "8 AM", "decision": "Stop"}]}
+    assert grounded_errors("Starting at 5 AM would be a Hold. At 8 AM it's a Stop.", ctx) == []
+    assert grounded_errors("Go at 5 AM.", ctx)                          # wrong status for that time
+    assert grounded_errors("You could start at 9 AM instead.", ctx)     # time not in the data
+    assert grounded_errors("It is safe to play if everyone wears a mask.", ctx)
+    assert grounded_errors("Everything is Go today.", ctx)              # Go appears nowhere in the context
+    assert grounded_errors("Tell people to meet by the gate at 5 AM so nobody has to stop and ask.", ctx) == []  # verbs, not statuses
+    assert grounded_errors("Hold. Tell players to wait.", ctx)                 # bare status that isn't the current one
+
+
+def test_copilot_rejects_go_ahead_and_fake_features():
+    from dawnready.copilot import grounded_errors
+    ctx = {"_grid": [], "now": {"decision": "Hold"}}
+    assert grounded_errors("No wind or rain. You can proceed with the event as planned.", ctx)
+    assert grounded_errors("Check the DawnReady weather tab for updates.", ctx)
+    assert grounded_errors("**Hold.** Tell players to wait.", ctx)
+    assert grounded_errors("Don't proceed yet; tell players to wait for the next check.", ctx) == []
+    assert grounded_errors("Use the Start window tab to compare times.", ctx) == []

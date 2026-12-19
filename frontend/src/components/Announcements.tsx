@@ -25,32 +25,6 @@ export function AudioButton({ url, label }: { url?: string; label: string }) {
   )
 }
 
-/** Plays text with the device's own speech voice (used for Tamil: Amazon Polly has no Tamil voice). */
-export function DeviceVoiceButton({ text, lang, label }: { text?: string; lang: string; label: string }) {
-  const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null)
-  useEffect(() => {
-    if (!('speechSynthesis' in window)) return
-    const pick = () => setVoice(speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(lang.slice(0, 2))) ?? null)
-    pick()
-    speechSynthesis.addEventListener('voiceschanged', pick)
-    return () => speechSynthesis.removeEventListener('voiceschanged', pick)
-  }, [lang])
-  if (!text) return null
-  if (!voice) return <span className="self-center text-xs text-slate-ink">Tamil audio needs a Tamil voice on your device (common on Android).</span>
-  const speak = () => {
-    speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(text.split('\n')[0].replace(/[✅⏸️⛔🔄]/gu, ''))
-    u.voice = voice; u.lang = voice.lang; u.rate = 0.95
-    speechSynthesis.speak(u)
-  }
-  return (
-    <button type="button" onClick={speak}
-      className="inline-flex items-center gap-1.5 rounded-xl border border-ink/20 bg-white px-3 py-2 text-sm font-semibold hover:border-ink/40">
-      <Volume2 className="h-4 w-4" aria-hidden /> {label}
-    </button>
-  )
-}
-
 export default function Announcements({ ev }: { ev: EventItem }) {
   const qc = useQueryClient()
   const ann = ev.announcement
@@ -99,7 +73,6 @@ export default function Announcements({ ev }: { ev: EventItem }) {
         <Button variant="ghost" onClick={() => notify.mutate()} busy={notify.isPending} disabled={!ann}><Mail className="h-4 w-4" />Email subscribers{subs.data ? ` (${subs.data.confirmed})` : ''}</Button>
         <AudioButton url={ann?.audioUrls?.en} label="Play English (Polly)" />
         <AudioButton url={ann?.audioUrls?.hi} label="Play Hindi (Polly)" />
-        <DeviceVoiceButton text={ann?.texts?.ta} lang="ta-IN" label="Play Tamil (device voice)" />
       </div>
       {subs.data && subs.data.confirmed === 0 && <p className="text-sm text-slate-ink">No confirmed email subscribers yet. Add participants under <strong>Share &amp; controls → Email alerts</strong>, or share the public page where people can subscribe themselves.</p>}
       {notify.isSuccess && <p className="text-sm text-go">Emailed to everyone who confirmed their subscription.</p>}

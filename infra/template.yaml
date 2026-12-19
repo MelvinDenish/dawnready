@@ -160,7 +160,7 @@ Resources:
       CorsConfiguration:
         CorsRules:
           - AllowedMethods: [GET, POST, HEAD]
-            AllowedOrigins: ["*"]
+            AllowedOrigins: [!Ref AppUrl, "http://localhost:5173"]
             AllowedHeaders: ["*"]
             MaxAge: 3000
       LifecycleConfiguration:
@@ -255,8 +255,11 @@ Resources:
             Resource: !Sub arn:aws:geo-places:${AWS::Region}::provider/default
           - Sid: Schedules
             Effect: Allow
-            Action: [scheduler:CreateSchedule, scheduler:DeleteSchedule, scheduler:GetSchedule,
-                     scheduler:ListSchedules]
+            Action: [scheduler:CreateSchedule, scheduler:DeleteSchedule, scheduler:GetSchedule]
+            Resource: !Sub arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${ScheduleGroup}/*
+          - Sid: ListSchedules
+            Effect: Allow
+            Action: scheduler:ListSchedules
             Resource: "*"
           - Sid: PassSchedulerRole
             Effect: Allow
@@ -267,8 +270,11 @@ Resources:
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 100
+        ThrottlingRateLimit: 50
       CorsConfiguration:
-        AllowOrigins: ["*"]
+        AllowOrigins: [!Ref AppUrl, "http://localhost:5173"]
         AllowHeaders: [authorization, content-type]
         AllowMethods: [GET, POST, PATCH, DELETE, OPTIONS]
         MaxAge: 600

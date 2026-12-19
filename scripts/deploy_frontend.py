@@ -17,6 +17,35 @@ if not app:
                          description="DawnReady — readiness decisions for dawn outdoor events")["app"]
     print("created app", app["appId"])
 app_id = app["appId"]
+cfg = json.load(open(os.path.join(FE, "src", "aws-config.json")))
+api_host = cfg["apiUrl"]
+CSP = "; ".join([
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",   # Leaflet sets inline styles
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.amazonaws.com",
+    "media-src 'self' blob: https://*.amazonaws.com",
+    f"connect-src 'self' {api_host} https://cognito-idp.{cfg['region']}.amazonaws.com https://*.amazonaws.com https://geocoding-api.open-meteo.com",
+    "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
+])
+HEADERS = f"""customHeaders:
+  - pattern: '**'
+    headers:
+      - key: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - key: X-Content-Type-Options
+        value: nosniff
+      - key: X-Frame-Options
+        value: DENY
+      - key: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - key: Permissions-Policy
+        value: camera=(self), geolocation=(), microphone=()
+      - key: Content-Security-Policy
+        value: "{CSP}"
+"""
+amp.update_app(appId=app_id, customHeaders=HEADERS)
 try:
     amp.get_branch(appId=app_id, branchName=BRANCH)
 except amp.exceptions.NotFoundException:

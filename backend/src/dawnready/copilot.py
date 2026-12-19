@@ -20,7 +20,8 @@ How to answer:
 - Lead with the answer in plain words ("Yes, moving to 5 AM helps." / "No, 8 AM would be worse.").
 - Then give the reason in one or two sentences, as an insight, not a data dump. Use at most one or two numbers.
 - End with a practical suggestion the organiser can act on (a time, a venue, a format, a next step in DawnReady).
-- 2 to 4 sentences. No bullet lists unless the organiser asks to compare several options.
+- 2 to 4 sentences of plain text. No markdown, no headings, no labels like "Status:" or "Suggestion:".
+  No bullet lists unless the organiser asks to compare several options.
 - Say Go / Hold / Stop / Recheck (never GREEN / DELAY / STOP / REASSESS) and never use internal words like
   "rules engine", "score", "assessment" or "context".
 
@@ -28,8 +29,10 @@ Hard rules:
 - Use ONLY the facts in CONTEXT (decisions there come from DawnReady's safety rules). Never invent numbers.
 - Never change or soften a decision. If something would still be Hold or Stop, say so.
 - No medical advice; never suggest masks, inhalers or breathing exercises as a way to make exercise acceptable.
-- If the question is outside what the context covers, say so briefly and suggest the DawnReady feature that helps
-  (GroundCheck photo, Start window, Announcements)."""
+- If the question is outside what the context covers, say so briefly.
+- Only mention DawnReady features that exist: the Start window tab, GroundCheck photos (they check visibility,
+  not air), the Announce tab (messages in English/Hindi/Tamil, WhatsApp, email), automatic checks, and the
+  public status page. Never invent other features."""
 
 WORD = {"GREEN": "Go", "DELAY": "Hold", "STOP": "Stop", "REASSESS": "Recheck"}
 _RANK = {"GREEN": 3, "DELAY": 2, "STOP": 1, "REASSESS": 0}
@@ -104,9 +107,32 @@ def _context(ev: dict) -> dict:
                                    "aqiCategory": s.get("category"),
                                    "visibilityKm": round(s["visibility_m"] / 1000, 1) if s.get("visibility_m") else None}
                                   for s in (win["grid"][0]["slots"] if win.get("grid") else [])],
+            "weatherAtStart": {k: env.get(k) for k in ("temp_c", "feels_c", "rh", "wind_kmh", "gust_kmh", "precip_mm")},
+            "venuesAtPlannedStart": [{"venue": row["venue"]["name"], "indoor": bool(row["venue"].get("indoor")),
+                                      "decision": WORD[row["slots"][win.get("plannedIndex", 0)]["decision"]]}
+                                     for row in (win.get("grid") or [])],
+            "whatYouToldParticipants": (latest.get("advisory") or {}).get("participantChecklist"),
+            "organiserChecklist": (latest.get("advisory") or {}).get("organizerChecklist"),
+            "limitsForThisEvent": {"holdBelowVisibility_m": (latest.get("thresholds") or {}).get("vis_delay_m"),
+                                   "stopBelowVisibility_m": (latest.get("thresholds") or {}).get("vis_stop_m"),
+                                   "holdFromAirBand": (latest.get("thresholds") or {}).get("aqi_delay"),
+                                   "stopFromAirBand": (latest.get("thresholds") or {}).get("aqi_stop")},
+            "nextAutomaticCheck": _t(ev["nextCheck"]) if ev.get("nextCheck") else None,
             "insights": _insights(ev, latest, win, alts),
             "_slots": win["grid"][0]["slots"] if win.get("grid") else [],
             "_grid": win.get("grid") or [], "_plannedIndex": win.get("plannedIndex", 0)}
+
+
+_INTENTS = [r"\b\d{1,2}(:\d{2})?\s*(am|pm)\b", r"\b(indoor|venue|backup|relocat|hall|arena)\b",
+            r"\b(best time|when should|when is|reschedul|postpone|later|earlier)\b",
+            r"\b(switch|instead|walkathon|5k|yoga|cricket|cycling|format)\b",
+            r"\b(kid|kids|child|children|asthma|elderly|sensitive)\b",
+            r"\b(why|main problem|reason|what'?s wrong|cause)\b"]
+
+
+def matched_intent(question: str) -> bool:
+    q = question.lower()
+    return any(re.search(p, q) for p in _INTENTS)
 
 
 def _fallback(question: str, ctx: dict) -> str:
@@ -221,13 +247,26 @@ def _fallback(question: str, ctx: dict) -> str:
 
 
 _TIME_RE = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", re.IGNORECASE)
-_DECISION_RE = re.compile(r"\b(go|hold|stop|recheck|green|delay|reassess)\b", re.IGNORECASE)
-_UNSAFE_RE = re.compile(r"\b(safe|safely|safety|guarantee|mask|inhaler|breathing exercise)\b", re.IGNORECASE)
+_DECISION_RE = re.compile(r"\b(Go|Hold|Stop|Recheck|GO|HOLD|STOP|RECHECK|GREEN|DELAY|REASSESS)\b")  # capitalised = status
+_NORM = {"go": "go", "green": "go", "hold": "hold", "delay": "hold", "stop": "stop", "recheck": "recheck", "reassess": "recheck"}
+_UNSAFE_RE = re.compile(r"\b(is|are|it's|it is|be|perfectly|completely|totally)\s+safe\b|\bsafe to\b|\bguarantee|\bmask|\binhaler"
+                        r"|breathing exercise", re.IGNORECASE)
+
+
+_PROCEED_RE = re.compile(r"\b(proceed|go ahead|as planned|as scheduled|carry on|good to go|all clear|start on time)\b",
+                         re.IGNORECASE)
+_FEATURE_RE = re.compile(r"\b[\w']+(?: [\w']+)? (?:tab|feature|planner|section|page)\b", re.IGNORECASE)
+_REAL_FEATURES = ("start window", "window", "groundcheck", "announce", "share", "overview", "history",
+                  "ask dawnready", "status page", "public page", "event page", "status")
+
+
+def _tkey(h, m, ap) -> str:
+    return f"{int(h) % 12 or 12}:{m or '00'} {ap.lower()}"
 
 
 def _facts(text: str) -> tuple[set, set]:
-    times = {(int(h) % 12, (m or "00"), ap.lower()) for h, m, ap in _TIME_RE.findall(text)}
-    words = {w.lower() for w in _DECISION_RE.findall(text)}
+    times = {_tkey(*t) for t in _TIME_RE.findall(text)}
+    words = {_NORM[w.lower()] for w in _DECISION_RE.findall(text)}
     return times, words
 
 
@@ -242,6 +281,55 @@ def polish_ok(draft: str, answer: str) -> bool:
     return 0 < len(answer) <= 900
 
 
+def grounded_errors(answer: str, ctx: dict) -> list[str]:
+    """Sentence-level fact check for free answers: every status attached to a time must match the forecast
+    for that time, statuses without a time must exist somewhere in the context, and no safety promises."""
+    errs = []
+    by_time: dict[str, set] = {}
+    for row in ctx["_grid"]:
+        for sl in row["slots"]:
+            k = _tkey(parse_iso(sl["time"]).strftime("%I"), "00", parse_iso(sl["time"]).strftime("%p"))
+            by_time.setdefault(k, set()).add(_NORM[WORD[sl["decision"]].lower()])
+    known = {_NORM[w.lower()] for w in _DECISION_RE.findall(json.dumps({k: v for k, v in ctx.items() if not k.startswith("_")}))}
+    known.add(_NORM[ctx["now"]["decision"].lower()] if ctx["now"]["decision"] else "recheck")
+    allowed_times = {_tkey(*t) for t in _TIME_RE.findall(json.dumps({k: v for k, v in ctx.items() if not k.startswith("_")}))}
+    for sent in re.split(r"(?<=[.!?])\s+", answer):
+        times = {_tkey(*t) for t in _TIME_RE.findall(sent)}
+        words = {_NORM[w.lower()] for w in _DECISION_RE.findall(sent)}
+        for t in times:
+            if t not in allowed_times and t not in by_time:
+                errs.append(f"mentions {t}, which is not in the forecast window")
+        if len(times) == 1 and words:
+            t = next(iter(times))
+            if t in by_time and not words & by_time[t]:
+                errs.append(f"says {'/'.join(words)} at {t}, but the forecast gives {'/'.join(by_time[t])}")
+        if words - known:
+            errs.append(f"mentions status {'/'.join(words - known)} that nothing in the context supports")
+        cur_word = _NORM.get((ctx["now"]["decision"] or "").lower())
+        hypothetical = re.search(r"\b(would|could|if|instead|switch|switching|move|moving|alternative|option)\b", sent, re.I)
+        names = [v.lower() for v in ctx.get("venues") or []]
+        if words and not times and not hypothetical and cur_word and words - {cur_word} \
+                and not any(n and n in sent.lower() for n in names):
+            errs.append(f"states {'/'.join(words - {cur_word})} as if current, but the current status is {ctx['now']['decision']}")
+    if _UNSAFE_RE.search(answer):
+        errs.append("makes a safety promise or suggests masks/inhalers/breathing exercises")
+    cur = (ctx["now"]["decision"] or "").lower()
+    if cur != "go":
+        for m in _PROCEED_RE.finditer(answer):
+            if not re.search(r"\b(not|n't|don't|cannot|can't|no)\b[^.]{0,25}$", answer[:m.start()].lower()):
+                errs.append(f"tells the organiser to go ahead ('{m.group(0)}') while the status is {cur.title()}")
+                break
+    for m in _FEATURE_RE.finditer(answer):
+        if not any(k in m.group(0).lower() for k in _REAL_FEATURES):
+            errs.append(f"mentions a feature that does not exist ('{m.group(0)}')")
+            break
+    if "**" in answer or re.search(r"^\s*#", answer, re.M):
+        errs.append("uses markdown formatting; write plain sentences")
+    if not 0 < len(answer) <= 1200:
+        errs.append("length")
+    return errs
+
+
 POLISH = SYSTEM + """
 
 You will receive the organiser's QUESTION, background CONTEXT and a DRAFT answer that is already factually correct.
@@ -249,21 +337,60 @@ Rewrite the DRAFT so it reads like a natural, friendly reply to the QUESTION. Yo
 but do NOT add any new facts, numbers, times, venues or Go/Hold/Stop words, and do not drop the suggestion.
 Do not end with a bare status word or label."""
 
+FREE = SYSTEM + """
+
+Answer the organiser's latest QUESTION using CONTEXT. Write status words capitalised (Go, Hold, Stop, Recheck),
+and only attach a status to a time if CONTEXT gives that status for that time ("byHourAtMainVenue",
+"venuesAtPlannedStart"). If the context can't answer it, say what you'd check and where in DawnReady."""
+
+
+def _clean(text: str) -> str:
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)          # strip bold markdown
+    return re.sub(r"\s+(go|hold|stop|recheck|green|delay|reassess)\.?\s*$", "", text.strip().strip('"'), flags=re.IGNORECASE)
+
 
 def ask(ev: dict, question: str, history: list[dict] | None = None) -> dict:
     ctx = _context(ev)
-    draft = _fallback(question, ctx)
     model_ctx = {k: v for k, v in ctx.items() if not k.startswith("_")}
-    prompt = (f"CONTEXT:\n{json.dumps(model_ctx, default=str)}\n\nQUESTION: {question[:800]}\n\n"
-              f"DRAFT:\n{draft}\n\nReply with the rewritten answer only.")
+    draft = _fallback(question, ctx)
+
+    if matched_intent(question):
+        prompt = (f"CONTEXT:\n{json.dumps(model_ctx, default=str)}\n\nQUESTION: {question[:800]}\n\n"
+                  f"DRAFT:\n{draft}\n\nReply with the rewritten answer only.")
+        try:
+            r = llm.call_text(POLISH, [{"role": "user", "text": prompt}], max_tokens=350)
+            ans = _clean(r["text"])
+            if polish_ok(draft, ans):
+                return {"answer": ans, "source": "bedrock", "mode": "guided", "modelId": r["modelId"]}
+        except Exception:  # noqa: BLE001
+            pass
+        return {"answer": draft, "source": "rules-engine", "mode": "guided"}
+
+    # Open question: the model answers from the full context; a fact-checker verifies it.
+    msgs = []
+    for h in (history or [])[-6:]:
+        if h.get("role") in ("user", "assistant") and h.get("text"):
+            msgs.append({"role": h["role"], "text": str(h["text"])[:1200]})
+    while msgs and msgs[0]["role"] != "user":
+        msgs.pop(0)
+    msgs.append({"role": "user", "text": f"CONTEXT:\n{json.dumps(model_ctx, default=str)}\n\nQUESTION: {question[:800]}"})
     try:
-        r = llm.call_text(POLISH, [{"role": "user", "text": prompt}], max_tokens=350)
-        ans = re.sub(r"\s+(Go|Hold|Stop|Recheck)\.?\s*$", "", r["text"].strip().strip('"'))
-        if polish_ok(draft, ans):
-            return {"answer": ans, "source": "bedrock", "modelId": r["modelId"], "latencyMs": r["latencyMs"]}
-        return {"answer": draft, "source": "rules-engine", "bedrockRejected": "rewrite changed facts"}
-    except Exception as e:  # noqa: BLE001
-        return {"answer": draft, "source": "rules-engine", "bedrockError": str(e)[:200]}
+        r = llm.call_text(FREE, msgs, max_tokens=400)
+        ans = _clean(r["text"])
+        errs = grounded_errors(ans, ctx)
+        if errs:  # one corrective retry
+            msgs += [{"role": "assistant", "text": ans},
+                     {"role": "user", "text": "That answer has problems: " + "; ".join(errs[:3]) +
+                      ". Rewrite it using only facts from CONTEXT."}]
+            r = llm.call_text(FREE, msgs, max_tokens=400)
+            ans = _clean(r["text"])
+            errs = grounded_errors(ans, ctx)
+        if not errs:
+            return {"answer": ans, "source": "bedrock", "mode": "open", "modelId": r["modelId"]}
+    except Exception:  # noqa: BLE001
+        pass
+    return {"answer": ("I can't answer that one reliably from this morning's data. " + draft), "source": "rules-engine",
+            "mode": "open"}
 
 
 # ------------------------------------------------------------------ report

@@ -14,7 +14,7 @@ import Readings from '../components/Readings'
 import Checklist from '../components/Checklist'
 import Timeline from '../components/Timeline'
 import Capture from '../components/Capture'
-import { AudioButton, DeviceVoiceButton, LANGS, waLink } from '../components/Announcements'
+import { AudioButton, LANGS, waLink } from '../components/Announcements'
 import { Logo } from '../components/Shell'
 import { Button, ErrorNote, Section, Spinner, inputCls } from '../components/ui'
 
@@ -61,7 +61,6 @@ export default function PublicEvent() {
             <div className="mt-3 flex flex-wrap gap-2">
               <AudioButton url={ann.audioUrls?.en} label="Listen" />
               <AudioButton url={ann.audioUrls?.hi} label="हिन्दी में सुनें" />
-              {lang === 'ta' && <DeviceVoiceButton text={ann.texts.ta} lang="ta-IN" label="தமிழில் கேளுங்கள்" />}
             </div>
             <p className="mt-2 text-xs text-slate-ink">Posted {relative(ann.at)}{ann.status !== ev.status && '. The status has changed since; see above.'}</p>
           </section>

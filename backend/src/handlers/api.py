@@ -6,6 +6,7 @@ template); public routes have no authorizer and expose a sanitised view only.
 from __future__ import annotations
 
 import base64
+import hmac
 import json
 import logging
 import os
@@ -364,6 +365,8 @@ def ask(event, b, eid, ctx=None):
     q = str(b.get("question", "")).strip()
     if not q:
         raise HttpError(400, "question required")
+    if not store.reserve_quota(eid, "copilot", 1, 150, now_ist().strftime("%Y-%m-%d")):
+        raise HttpError(429, "You've asked a lot of questions today. Try again tomorrow, or use the Start window tab.")
     return 200, copilot.ask(ev, q, b.get("history"))
 
 
@@ -541,7 +544,7 @@ def public_presign(event, b, eid, ctx=None):
     if not ev:
         raise HttpError(404, "event not found")
     token = b.get("token")
-    if token and token == ev.get("reporterToken"):
+    if token and ev.get("reporterToken") and hmac.compare_digest(str(token), ev["reporterToken"]):
         return 200, _presign_photo(eid, "reporter", True, None, b.get("note"), b.get("contentType", "image/jpeg"))
     dev, iph = _device_hash(event, b), _ip_hash(event)
     recent = [o for o in store.list_observations(eid, 25) if parse_iso(o["at"]) > now_ist() - timedelta(minutes=10)]
