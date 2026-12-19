@@ -141,9 +141,14 @@ docs/                    PLAN, ARCHITECTURE, SAFETY, DEMO_SCRIPT, original PROPO
 
 As the hackathon rules require, we declare that this project was built with **Claude Code** (Anthropic's agentic coding tool), which we used for planning, implementation, testing and documentation, under the team's direction and review. Inside the product, **Amazon Bedrock** is the generative-AI service, used only for explanations and translations.
 
-## Team
+## Team Snowflake
 
-_Add team member names and universities._
+| Member | WeMakeDevs |
+|---|---|
+| Sneha Manikandan (team leader) | @sneham |
+| Jeikarthik Pandi | @jeikarthik |
+| Melvin Denish L | @melvindenish |
+| Ahamed Vifaaq | @ahamedvifaaq |
 
 ## Licence
 
