@@ -95,8 +95,8 @@ for n in range(1, 10):
 open("captions.srt", "w", encoding="utf-8").write("\n".join(srt))
 open("concat.txt", "w").write("".join(f"file '{s}'\n" for s in segs))
 run(["-f", "concat", "-safe", "0", "-i", "concat.txt", "-c", "copy", "joined.mp4"])
-style = ("FontName=Arial,FontSize=15,PrimaryColour=&H00FFFFFF,OutlineColour=&H00201C1C,BackColour=&H96201C1C,"
-         "BorderStyle=3,Outline=6,Shadow=0,MarginV=26,Alignment=2")
+style = ("FontName=Segoe UI,FontSize=9,Bold=0,PrimaryColour=&H00FFFFFF,OutlineColour=&H00302838,BackColour=&H90000000,"
+         "BorderStyle=1,Outline=0.7,Shadow=0.6,MarginV=12,Alignment=2")
 run(["-i", "joined.mp4", "-vf", f"subtitles=captions.srt:force_style='{style}'", "-c:v", "libx264", "-preset", "medium",
      "-crf", "20", "-c:a", "copy", "-movflags", "+faststart", OUT])
 print("TOTAL", round(t0, 1), "s ->", OUT)
