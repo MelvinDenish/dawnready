@@ -228,7 +228,7 @@ def window(ev: dict, first_hour: int = 4, last_hour: int = 11, activity: str | N
         if same:
             rec = ("Your planned start is already the best available window"
                    + ("." if planned["decision"] == "GREEN" else
-                      f" today — no other hour or venue is meaningfully better ({planned['decision']} {planned['score']})."))
+                      f" today. No other hour or venue is meaningfully better; it stays a {WORD[planned['decision']]}."))
         else:
             t = slots[best["slotIndex"]].strftime("%I:%M %p").lstrip("0")
             parts = [f"Start at {t}" + ("" if best["venueIndex"] == 0 else f" at {best['venue']['name']}")]
@@ -237,7 +237,8 @@ def window(ev: dict, first_hour: int = 4, last_hour: int = 11, activity: str | N
                 parts.append(f"PM2.5 {planned['pm25']:.0f}→{best['pm25']:.0f} µg/m³ ({ch:+.0f}%)")
             if planned.get("visibility_m") is not None and best.get("visibility_m") is not None:
                 parts.append(f"visibility {planned['visibility_m']/1000:.1f}→{best['visibility_m']/1000:.1f} km")
-            parts.append(f"readiness {planned['decision']} {planned['score'] or '—'} → {best['decision']} {best['score'] or '—'}")
+            parts.append(f"{WORD[planned['decision']]} becomes {WORD[best['decision']]}" if planned["decision"] != best["decision"]
+                         else f"still a {WORD[best['decision']]}, but a better one")
             rec = " · ".join(parts)
     return {"activity": p["activity"], "slots": [s.isoformat() for s in slots], "plannedIndex": planned_idx,
             "grid": grid, "best": best, "recommendation": rec,
