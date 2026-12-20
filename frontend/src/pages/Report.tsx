@@ -24,7 +24,7 @@ export default function Report() {
           <div className="no-print mb-4 flex gap-3"><Link to={`/events/${id}`} className="underline">Back to event</Link><Button variant="ghost" onClick={() => print()}>Print or save as PDF</Button></div>
           <h1 className="display text-3xl font-bold sm:text-4xl">{q.data.name}: readiness report</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed">{q.data.narrative}</p>
-          <p className="mt-1 text-xs text-slate-ink">Summary written by {q.data.narrativeSource.startsWith('bedrock') ? 'Amazon Bedrock' : 'DawnReady'} from the assessment log.</p>
+          <p className="mt-1 text-xs text-slate-ink">Summary written {q.data.narrativeSource.startsWith('bedrock') ? 'with AI' : 'by DawnReady'} from this event’s check history.</p>
           <h2 className="mt-8 text-xl font-semibold">Status changes</h2>
           <ol className="mt-3 space-y-2">{q.data.statusChanges.map((c, i) => <li key={i}><strong>{time(c.at)}</strong> → {meta(c.decision).word} ({triggerLabel(c.trigger)}). {c.reason}</li>)}</ol>
           <h2 className="mt-8 text-xl font-semibold">All checks</h2>

@@ -38,7 +38,7 @@ export default function DawnWindow({ ev }: { ev: EventItem }) {
               Move start to {time(w.bestStartIso)}{best.venueIndex > 0 ? ` at ${best.venue.name}` : ''}
             </Button>
           )}
-          {accept.isSuccess && <p className="mt-2 text-sm text-go">Start moved. Old schedules deleted and new EventBridge checks created.</p>}
+          {accept.isSuccess && <p className="mt-2 text-sm text-go">Start moved, and the automatic checks were rescheduled.</p>}
           <ErrorNote error={accept.error} />
         </div>
       )}
@@ -97,7 +97,7 @@ export default function DawnWindow({ ev }: { ev: EventItem }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-slate-ink">Each slot runs the same rules engine on the hourly forecast for that venue.<span className="hidden sm:inline"> Hover a cell for AQI, visibility and reasons.</span></p>
+      <p className="mt-3 text-xs text-slate-ink">Each slot uses the same safety rules on the hourly forecast for that venue.<span className="hidden sm:inline"> Hover a cell for AQI, visibility and reasons.</span></p>
     </div>
   )
 }

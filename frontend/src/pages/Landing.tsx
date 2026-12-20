@@ -23,19 +23,11 @@ const MORNING = [
   ['At the start', 'A final confirmation. On Hold, DawnReady keeps rechecking every 30 minutes until conditions clear.'],
 ]
 
-const AWS = [
-  ['Amazon EventBridge Scheduler', 'runs every check on time, in IST'],
-  ['AWS Lambda', 'fetches data, applies the rules, analyses photos'],
-  ['Amazon Rekognition', 'reads distance markers and fog in ground photos'],
-  ['Amazon Bedrock', 'explains decisions and writes Hindi, Tamil and English announcements; every output is checked against the rules'],
-  ['Amazon Polly', 'turns announcements into Hindi and English audio'],
-  ['Amazon SNS', 'emails participants when the status changes'],
-  ['Amazon DynamoDB + Streams', 'keeps every assessment; status changes trigger alerts'],
-  ['Amazon S3', 'stores ground photos and audio'],
-  ['Amazon Cognito', 'organiser sign-in'],
-  ['Amazon API Gateway', 'the app’s API'],
-  ['AWS Amplify Hosting', 'serves this site'],
-  ['Amazon CloudWatch + X-Ray', 'logs, traces and an ops dashboard'],
+const TRUST = [
+  ['Every decision shows its reason', 'You see exactly what caused a Hold or Stop, like the air being too polluted for a 90-minute match, and the limit it crossed.'],
+  ['Missing information never means Go', 'If the weather or air data can’t be confirmed, DawnReady says Recheck instead of guessing.'],
+  ['The ground beats the forecast', 'A photo from the venue overrides the forecast when they disagree, so surprise fog doesn’t slip through.'],
+  ['Stricter when it matters', 'Turn on sensitive-group mode for children, older adults or people with asthma, and every limit gets tighter.'],
 ]
 
 export default function Landing() {
@@ -75,7 +67,6 @@ export default function Landing() {
             <StatusHero status={ev?.status ?? 'DELAY'} latest={ev?.latest ?? EXAMPLE} size="md"
               title={ev ? ev.name : 'Example: Inter-college football, Delhi'}
               subtitle={ev ? <>Live now. Starts {relative(ev.startTime)} at {time(ev.startTime)}</> : 'Illustrative values'} />
-            <p className="mt-2 text-xs text-slate-ink">The fog in this picture is drawn from the real visibility reading; the haze tint follows the air-quality estimate.</p>
           </div>
       </section>
       </div>
@@ -104,25 +95,21 @@ export default function Landing() {
           </ol>
         </section>
 
-        <section className="grid gap-10 border-t border-ink/10 py-12 lg:grid-cols-[1fr_1.4fr]">
-          <div>
-            <h2 className="text-3xl font-bold">Rules decide. AI explains.</h2>
-            <p className="mt-4 leading-relaxed text-slate-ink">
-              Every decision comes from transparent rules you can read: which limit was crossed, by how much, and from which data source.
-              Amazon Bedrock only writes the explanation and translations, and its output is rejected if it disagrees with the rules.
-              Missing data never counts as safe, and Go means no configured critical risk was detected, not a guarantee.
-            </p>
-          </div>
-          <div>
-            <h2 className="text-xl font-semibold">Built on AWS</h2>
-            <dl className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
-              {AWS.map(([s, d]) => <div key={s}><dt className="font-semibold">{s}</dt><dd className="text-sm text-slate-ink">{d}</dd></div>)}
-            </dl>
-          </div>
+        <section className="border-t border-ink/10 py-12">
+          <h2 className="text-3xl font-bold">Decisions you can explain to everyone</h2>
+          <p className="mt-3 max-w-2xl leading-relaxed text-slate-ink">
+            When you call off a match at 5:30 in the morning, people want to know why. DawnReady gives you a reason you can share, not just a colour.
+          </p>
+          <dl className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2">
+            {TRUST.map(([h, p]) => (
+              <div key={h}><dt className="text-lg font-semibold">{h}</dt><dd className="mt-1 leading-relaxed text-slate-ink">{p}</dd></div>
+            ))}
+          </dl>
+          <p className="mt-8 text-sm text-slate-ink">Go means no known risk was found for your activity. It isn’t a guarantee, so keep using your own judgement on the day.</p>
         </section>
       </main>
       <footer className="mx-auto max-w-6xl border-t border-ink/10 px-4 py-8 text-sm text-slate-ink sm:px-6">
-        DawnReady, built by Team Snowflake for Winter Hacks 2026. Weather and air-quality data from Open-Meteo (CAMS). Decision support, not a medical device.
+        DawnReady, made by Team Snowflake. Weather and air-quality data from Open-Meteo. DawnReady helps you decide; it isn’t medical advice.
       </footer>
     </div>
   )

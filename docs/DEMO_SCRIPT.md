@@ -41,7 +41,7 @@ The judges see only the video, so every scene shows AWS doing real work.
 | **1:50–2:05** | **Start window** tab | Show the heat strip (venue × hour) and the recommendation; hover a cell | "Should they move it? The planner runs the same rules for every hour and venue, including the indoor backup, and only recommends a change when it's clearly better." |
 | **2:05–2:25** | **Announce** tab | Switch EN, then हिन्दी, then தமிழ். Click **Play Hindi (Polly)**, then **Send on WhatsApp** | "When the status changes, a **DynamoDB Stream** triggers our notifier. It writes the announcement in English, Hindi and Tamil, voices it with **Amazon Polly** for the PA system, and emails every subscriber through **Amazon SNS**." Play 2 seconds of the Hindi audio. |
 | **2:25–2:40** | Phone: public page | Show the Stop status, "What you should do", the crowd-report buttons, then flash the email inbox | "Participants just open the link from WhatsApp. No app, no login. They see what to do, can report fog getting worse, and get an email the moment anything changes." |
-| **2:40–2:50** | README architecture diagram, or the landing page's *Built on AWS* list | Hold on screen | "Cognito, API Gateway, Lambda, DynamoDB, EventBridge, S3, Rekognition, Bedrock, Polly, SNS, Amplify and CloudWatch. DawnReady: know before the starting line." |
+| **2:40–2:50** | README architecture diagram and the *Where AWS fits* table on GitHub | Hold on screen | "Cognito, API Gateway, Lambda, DynamoDB, EventBridge, S3, Rekognition, Bedrock, Polly, SNS, Amplify and CloudWatch. DawnReady: know before the starting line." |
 
 **Bedrock is live (Amazon Nova via the APAC profile).** In the Announce scene:
 1. Regenerate the announcement on camera.

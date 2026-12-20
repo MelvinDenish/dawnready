@@ -18,7 +18,7 @@ export default function Kit() {
             <g key={d}><rect x={x - 28} y="62" width="56" height="26" rx="3" fill="#FFD600" stroke="#1C2142" strokeWidth="2" />
               <text x={x} y="80" textAnchor="middle" fontSize="13" fontWeight="700">DR-{d}</text><text x={x} y="140" textAnchor="middle" fontSize="14">{d} m</text></g>) })}
         </svg>
-        <p className="mt-4 text-sm text-slate-ink">When you upload a GroundCheck photo, Amazon Rekognition reads which signs are legible. The furthest readable sign is a lower bound on visibility: if DR-50 is readable but DR-100 is not, visibility is at least 50 m.</p>
+        <p className="mt-4 text-sm text-slate-ink">When you upload a GroundCheck photo, DawnReady reads which signs are legible. The furthest readable sign is a lower bound on visibility: if DR-50 is readable but DR-100 is not, visibility is at least 50 m.</p>
       </section>
       {MARKERS.map(d => (
         <section key={d} className="mb-10 flex aspect-[1.414] items-center justify-center rounded-xl border-[14px] border-ink bg-[#FFD600] break-after-page print:mb-0">

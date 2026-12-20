@@ -43,7 +43,7 @@ export default function Readings({ env, compact }: { env?: EnvSummary; compact?:
       <details className="mt-4 text-xs text-slate-ink">
         <summary className="cursor-pointer select-none">Forecast for {env.hour ? new Date(env.hour + ':00+05:30').toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : 'the start'}, updated {relative(env.fetched_at)}. About this data</summary>
         <p className="mt-2 leading-relaxed">
-          Weather and air quality come from Open-Meteo (CAMS), for a grid point {env.sources?.map(s => `${s.gridDistanceKm} km`).join(' / ')} from the venue.
+          Weather and air quality come from Open-Meteo, for a forecast point {env.sources?.map(s => `${s.gridDistanceKm} km`).join(' / ')} from the venue.
           {' '}{env.aqiLabel}
         </p>
       </details>

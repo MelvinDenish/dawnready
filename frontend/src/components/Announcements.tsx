@@ -71,8 +71,8 @@ export default function Announcements({ ev }: { ev: EventItem }) {
           </a>
         )}
         <Button variant="ghost" onClick={() => notify.mutate()} busy={notify.isPending} disabled={!ann}><Mail className="h-4 w-4" />Email subscribers{subs.data ? ` (${subs.data.confirmed})` : ''}</Button>
-        <AudioButton url={ann?.audioUrls?.en} label="Play English (Polly)" />
-        <AudioButton url={ann?.audioUrls?.hi} label="Play Hindi (Polly)" />
+        <AudioButton url={ann?.audioUrls?.en} label="Play English" />
+        <AudioButton url={ann?.audioUrls?.hi} label="Play Hindi" />
       </div>
       {subs.data && subs.data.confirmed === 0 && <p className="text-sm text-slate-ink">No confirmed email subscribers yet. Add participants under <strong>Share &amp; controls → Email alerts</strong>, or share the public page where people can subscribe themselves.</p>}
       {notify.isSuccess && <p className="text-sm text-go">Emailed to everyone who confirmed their subscription.</p>}

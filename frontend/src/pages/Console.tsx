@@ -253,7 +253,7 @@ function Subscribers({ eventId }: { eventId: string }) {
     onSuccess: () => { setEmails(''); qc.invalidateQueries({ queryKey: ['subs', eventId] }) },
   })
   return (
-    <Section title="Email alerts" note="Everyone here gets an email from Amazon SNS whenever the status changes. Each person must click Confirm in the AWS email once; participants can also subscribe themselves on the public page.">
+    <Section title="Email alerts" note="Everyone here gets an email whenever the status changes. Each person must click Confirm once in the email from AWS Notifications; participants can also subscribe themselves on the public page.">
       {q.data && <p className="mb-3 text-sm"><strong>{q.data.confirmed}</strong> confirmed, <strong>{q.data.pending}</strong> waiting for confirmation</p>}
       {q.data?.subscribers.length ? (
         <ul className="mb-4 max-h-40 space-y-1 overflow-auto text-sm">
@@ -262,7 +262,7 @@ function Subscribers({ eventId }: { eventId: string }) {
       ) : null}
       <textarea className={`${inputCls} min-h-20`} placeholder="Paste participant emails, separated by commas or new lines" value={emails} onChange={e => setEmails(e.target.value)} />
       <Button className="mt-2" variant="ghost" busy={add.isPending} disabled={!emails.trim()} onClick={() => add.mutate()}>Send invitations</Button>
-      {add.isSuccess && <p className="mt-2 text-sm text-go">Invited {add.data.invited}{add.data.alreadySubscribed ? `; ${add.data.alreadySubscribed} were already on the list` : ''}. They must confirm the AWS email.</p>}
+      {add.isSuccess && <p className="mt-2 text-sm text-go">Invited {add.data.invited}{add.data.alreadySubscribed ? `; ${add.data.alreadySubscribed} were already on the list` : ''}. They must confirm the email from AWS Notifications.</p>}
       <ErrorNote error={add.error} />
     </Section>
   )

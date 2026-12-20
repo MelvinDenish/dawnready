@@ -129,12 +129,12 @@ export default function NewEvent() {
             <label className="flex gap-3 rounded-2xl bg-white p-5">
               <input type="checkbox" className="mt-1" checked={notifyMe} onChange={e => setNotifyMe(e.target.checked)} />
               <span><span className="font-semibold">Email me when the status changes</span>
-                <span className="block text-sm text-slate-ink">AWS will send a one-time "Subscription confirmation" email to your sign-in address; click Confirm to start receiving alerts. You can add participants' emails after creating the event.</span></span>
+                <span className="block text-sm text-slate-ink">You’ll get a one-time “Subscription confirmation” email from AWS Notifications at your sign-in address; click Confirm to start receiving alerts. You can add participants' emails after creating the event.</span></span>
             </label>
             <div className="rounded-2xl bg-white p-5 text-sm">
               <p className="font-semibold">Ready to create</p>
               <p className="mt-1 text-slate-ink">{name} · {prof?.label} · {venues.filter(v => v.lat).length} venue(s) · {start.replace('T', ' ')} IST</p>
-              <p className="mt-2 text-slate-ink">Creating the event runs a first check right away and schedules the rest with Amazon EventBridge.</p>
+              <p className="mt-2 text-slate-ink">Creating the event runs a first check right away and schedules the rest automatically.</p>
             </div>
             <ErrorNote error={create.error} />
           </div>
