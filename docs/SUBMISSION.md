@@ -44,7 +44,7 @@ Live app: https://main.d2cmngpdsjbqtz.amplifyapp.com · Live demo event: https:/
 ## YouTube upload
 
 - **File:**
-  - **Recommended:** `demo/DawnReady_demo_v2.mp4` (2:48, ElevenLabs Matilda voice). It follows the form's structure: about the project, tech stack and architecture, how we use AWS, and learning and growth.
+  - **Recommended:** `demo/DawnReady_demo_v2.mp4` (2:52, ElevenLabs Matilda voice). It follows the form's structure: about the project, tech stack and architecture, how we use AWS, and learning and growth.
   - **Older cuts:** `DawnReady_demo_myvoice.mp4`, `DawnReady_demo_elevenlabs.mp4` and `DawnReady_demo.mp4`. None of them has the architecture or learnings sections.
 - **Title:** `DawnReady: fog & smog readiness for dawn outdoor events | Winter Hacks 2026 | Team Snowflake`
 - **Visibility:** Public or Unlisted. *Not* Private.
@@ -61,15 +61,15 @@ Built for Winter Hacks 2026 (AWS Builder Center × WeMakeDevs) by Team Snowflake
 Weather and air-quality data: Open-Meteo.
 
 0:00 About DawnReady
-0:25 Creating an event
-0:36 The Go / Hold / Stop decision
-0:52 Checking the ground
-1:04 Start window & Ask DawnReady
-1:21 Tech stack & architecture
-1:53 How we use AWS (live trace)
-2:07 Announcements (Bedrock, Polly)
-2:21 Learning & growth
-2:44 Close
+0:20 Creating an event
+0:31 The Go / Hold / Stop decision
+0:47 Checking the ground
+0:59 Start window & Ask DawnReady
+1:15 Tech stack & architecture
+1:52 How we use AWS (live trace)
+2:06 Announcements (Bedrock, Polly)
+2:20 Learning & growth
+2:46 Close
 ```
 
 The chapter times above match `DawnReady_demo_v2.mp4`.
