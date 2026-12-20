@@ -6,8 +6,10 @@ FF = imageio_ffmpeg.get_ffmpeg_exe()
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1]
 os.chdir(HERE)
-os.makedirs("seg", exist_ok=True)
-dur = {int(k): v for k, v in json.load(open("vo/durations.json")).items()}
+SEG = os.environ.get("SEG_DIR", "seg")
+os.makedirs(SEG, exist_ok=True)
+VO = os.environ.get("VO_DIR", "vo")
+dur = {int(k): v for k, v in json.load(open(f"{VO}/durations.json")).items()}
 off = {int(k): v for k, v in json.load(open("raw/offsets.json")).items()}
 LEAD, GAP = 0.25, 0.55
 
@@ -29,7 +31,9 @@ def length(path):
 # ---- sentence timings from Polly (same SSML as the narration) for captions
 polly = boto3.client("polly", region_name="ap-south-1")
 marks = {}
-for n in range(1, 10):
+if os.path.exists(f"{VO}/marks.json"):
+    marks = {int(k): v for k, v in json.load(open(f"{VO}/marks.json")).items()}
+for n in ([] if marks else range(1, 10)):
     ssml = SSML[str(n)]
     r = polly.synthesize_speech(Text=ssml, TextType="ssml", VoiceId="Kajal", LanguageCode="en-IN", Engine="neural",
                                 OutputFormat="json", SpeechMarkTypes=["sentence"])
@@ -63,18 +67,18 @@ for n in range(1, 10):
         vf = f"{vf},scale=1920:1080:flags=lanczos"
     vf += f",fade=t=in:st=0:d=0.25,fade=t=out:st={T-0.3:.2f}:d=0.3,format=yuv420p"
     afilter = f"[1:a]adelay={int(LEAD*1000)}|{int(LEAD*1000)},apad,atrim=duration={T:.3f}"
-    inputs = ["-i", src, "-i", f"vo/s{n}.mp3"]
+    inputs = ["-i", src, "-i", f"{VO}/s{n}.mp3"]
     if n == 8:
         inputs += ["-loop", "1", "-t", f"{T:.2f}", "-i", "bg.png"]
     if n == 7 and os.path.exists("vo/hindi.mp3"):
-        nxt = next((m for m in marks[7] if "S.N.S" in m["value"] or "SNS" in m["value"]), None)
+        nxt = next((m for m in marks[7] if "S.N.S" in m["value"] or "SNS" in m["value"]), None)  # sentence after the pause
         at = LEAD + (nxt["time"] / 1000 - 2.35 if nxt else 9.0)
         inputs += ["-i", "vo/hindi.mp3"]
         afilter = (f"[1:a]adelay={int(LEAD*1000)}|{int(LEAD*1000)},apad,atrim=duration={T:.3f}[n];"
                    f"[2:a]atrim=0:2.2,afade=t=out:st=1.7:d=0.5,volume=0.9,adelay={int(at*1000)}|{int(at*1000)},apad,atrim=duration={T:.3f}[h];"
                    f"[n][h]amix=inputs=2:normalize=0")
     afilter += ",afade=t=out:st={:.2f}:d=0.25,aresample=48000[a]".format(T - 0.25)
-    out = f"seg/s{n}.mp4"
+    out = f"{SEG}/s{n}.mp4"
     run([*inputs, "-filter_complex", f"[0:v]{vf}[v];{afilter}", "-map", "[v]", "-map", "[a]",
          "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-t", f"{T:.3f}", out])
     segs.append(out)
@@ -92,11 +96,11 @@ for n in range(1, 10):
     print(f"scene {n}: target {T:.1f}s, footage {L:.1f}s, speed x{f:.2f}")
     t0 += T
 
-open("captions.srt", "w", encoding="utf-8").write("\n".join(srt))
-open("concat.txt", "w").write("".join(f"file '{s}'\n" for s in segs))
-run(["-f", "concat", "-safe", "0", "-i", "concat.txt", "-c", "copy", "joined.mp4"])
+open(f"{SEG}/captions.srt", "w", encoding="utf-8").write("\n".join(srt))
+open(f"{SEG}/concat.txt", "w").write("".join(f"file '{os.path.basename(s)}'\n" for s in segs))
+run(["-f", "concat", "-safe", "0", "-i", f"{SEG}/concat.txt", "-c", "copy", f"{SEG}/joined.mp4"])
 style = ("FontName=Segoe UI,FontSize=9,Bold=0,PrimaryColour=&H00FFFFFF,OutlineColour=&H00302838,BackColour=&H90000000,"
          "BorderStyle=1,Outline=0.7,Shadow=0.6,MarginV=12,Alignment=2")
-run(["-i", "joined.mp4", "-vf", f"subtitles=captions.srt:force_style='{style}'", "-c:v", "libx264", "-preset", "medium",
+run(["-i", f"{SEG}/joined.mp4", "-vf", f"subtitles={SEG}/captions.srt:force_style='{style}'", "-c:v", "libx264", "-preset", "medium",
      "-crf", "20", "-c:a", "copy", "-movflags", "+faststart", OUT])
 print("TOTAL", round(t0, 1), "s ->", OUT)
