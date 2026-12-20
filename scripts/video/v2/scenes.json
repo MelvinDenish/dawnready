@@ -1,0 +1,13 @@
+{
+ "1": "This is DawnReady. In North Indian winters, college matches, 5K runs and treks start at dawn, exactly when fog and smog are at their worst. Organisers juggle weather apps, A Q I apps and WhatsApp groups, and usually find out only at the ground. DawnReady turns all of that into one clear call: Go, Hold, or Stop.",
+ "2": "An organiser sets up an event in a minute: the activity, the exact ground, an indoor backup, and sensitive-group mode for kids or people with asthma.",
+ "3": "DawnReady checks live weather and air-quality forecasts for that exact ground, against clear safety rules for the activity. Tomorrow's air in Delhi is Very Poor, so it says Stop, and every reason is spelled out. A I never makes the call.",
+ "4": "Forecasts miss fog, so anyone at the ground can upload a photo. Our printed distance markers are read from it, and when the ground disagrees with the forecast, the ground wins.",
+ "5": "A planner scores every hour at every venue, and Ask DawnReady answers questions in plain English, fact-checked against the forecast.",
+ "6": "Participants get a no-login status page, with announcements in English, Hindi and Tamil.",
+ "7": "Now, the tech stack. A React and TypeScript front end on A W S Amplify talks to Amazon API Gateway, secured by Cognito. Python functions on A W S Lambda do the work, and every assessment is stored in Dynamo D B. EventBridge Scheduler runs the checks before each start. Photos go to Amazon S three for Rekognition. Amazon Bedrock writes the explanations, Polly adds the audio, and S N S sends the emails. Venue search runs on Amazon Location Service.",
+ "8": "And it's all real. This is the A W S trace for a live check: an EventBridge schedule fired, Lambda ran the assessment, Bedrock wrote the explanation, and the result landed in Dynamo D B.",
+ "9": "When the status changes, a Dynamo D B stream wakes up our notifier. Bedrock drafts the message in three languages, and Polly reads it aloud. <break time=\"2.3s\" /> One tap sends it to WhatsApp.",
+ "10": "What we learned: generative A I can't be trusted with safety calls. In testing, Bedrock once announced Go for an event that was a Stop, so we built validators that reject any answer that contradicts the rules. We learned that the ground beats the forecast. And a serverless, event-driven design let us ship all of this in under three days.",
+ "11": "DawnReady, by Team Snowflake. Know before the starting line."
+}

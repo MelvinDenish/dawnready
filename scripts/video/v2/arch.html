@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet"><style>html,body{margin:0;height:100%;font-family:"Instrument Sans",sans-serif;color:#fff;overflow:hidden}
+body{background:radial-gradient(1200px 600px at 75% 115%,rgba(242,163,58,.35),transparent 60%),linear-gradient(180deg,#141836 0%,#262a58 55%,#3B3F72 100%)}
+h1{font-family:"Bricolage Grotesque";font-weight:800;letter-spacing:-.02em;margin:0}
+.in{opacity:0;transform:translateY(12px) scale(.98);animation:in .55s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes in{to{opacity:1;transform:none}} .in{animation-play-state:paused} body.go .in{animation-play-state:running}
+.wrap{padding:56px 80px} .kick{font-size:22px;opacity:.75;margin-bottom:6px} h1{font-size:64px}
+.row{display:flex;align-items:stretch;gap:18px;margin-top:44px}
+.card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:18px 20px;backdrop-filter:blur(4px)}
+.card .t{font-weight:700;font-size:23px} .card .s{font-size:17px;opacity:.82;margin-top:6px;line-height:1.35}
+.row .card{flex:1} .arrow{align-self:center;font-size:34px;opacity:.7}
+.lam{border-color:#F2A33A;background:rgba(242,163,58,.18)}
+.fan{text-align:right;margin:14px 0 0;padding-right:11%;font-size:30px;opacity:.7}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:8px}
+.ext{border-style:dashed;background:rgba(255,255,255,.05)}
+</style></head><body><div class="wrap">
+<div class="kick in" style="animation-delay:0.10s">DawnReady</div><h1 class="in" style="animation-delay:0.20s">Tech stack &amp; architecture</h1>
+<div class="row">
+ <div class="card in " style="animation-delay:0.30s"><div class="t">Organisers &amp; participants</div><div class="s">Browser and phone · no app to install</div></div><div class="arrow in" style="animation-delay:1.96s">→</div>
+ <div class="card in " style="animation-delay:1.96s"><div class="t">React · TypeScript · Vite · Tailwind</div><div class="s">Hosted on AWS Amplify</div></div><div class="arrow in" style="animation-delay:6.01s">→</div>
+ <div class="card in " style="animation-delay:6.01s"><div class="t">Amazon API Gateway</div><div class="s">HTTP API · secured by Amazon Cognito</div></div><div class="arrow in" style="animation-delay:9.58s">→</div>
+ <div class="card in lam" style="animation-delay:9.58s"><div class="t">AWS Lambda · Python</div><div class="s">api · assess · groundcheck · notifier</div></div>
+</div>
+<div class="fan in" style="animation-delay:14.97s">↓</div>
+<div class="grid">
+ <div class="card in " style="animation-delay:14.97s"><div class="t">Amazon DynamoDB</div><div class="s">Assessment history · Streams trigger alerts</div></div>
+ <div class="card in " style="animation-delay:16.39s"><div class="t">Amazon EventBridge Scheduler</div><div class="s">One-time checks in India time</div></div>
+ <div class="card in " style="animation-delay:20.98s"><div class="t">Amazon S3 + Rekognition</div><div class="s">Ground photos · marker &amp; fog detection</div></div>
+ <div class="card in " style="animation-delay:23.47s"><div class="t">Amazon Bedrock</div><div class="s">Explanations &amp; 3-language announcements, validated</div></div>
+ <div class="card in " style="animation-delay:25.27s"><div class="t">Amazon Polly</div><div class="s">English &amp; Hindi audio</div></div>
+ <div class="card in " style="animation-delay:26.79s"><div class="t">Amazon SNS</div><div class="s">Email alerts on every change</div></div>
+ <div class="card in " style="animation-delay:29.22s"><div class="t">Amazon Location Service</div><div class="s">Venue search</div></div>
+ <div class="card in ext" style="animation-delay:30.02s"><div class="t">Open-Meteo (external)</div><div class="s">Weather + CAMS air-quality forecasts</div></div>
+</div></div></body></html>

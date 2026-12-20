@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet"><style>html,body{margin:0;height:100%;font-family:"Instrument Sans",sans-serif;color:#fff;overflow:hidden}
+body{background:radial-gradient(1200px 600px at 75% 115%,rgba(242,163,58,.35),transparent 60%),linear-gradient(180deg,#141836 0%,#262a58 55%,#3B3F72 100%)}
+h1{font-family:"Bricolage Grotesque";font-weight:800;letter-spacing:-.02em;margin:0}
+.in{opacity:0;transform:translateY(12px) scale(.98);animation:in .55s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes in{to{opacity:1;transform:none}} .in{animation-play-state:paused} body.go .in{animation-play-state:running}
+.wrap{padding:90px 140px} .kick{font-size:24px;opacity:.75} h1{font-size:76px;margin-bottom:46px}
+.item{display:flex;gap:26px;align-items:flex-start;margin-bottom:34px}
+.n{font-family:"Bricolage Grotesque";font-weight:800;font-size:44px;color:#F2A33A;min-width:54px}
+.h{font-size:34px;font-weight:700} .p{font-size:23px;opacity:.85;margin-top:8px;line-height:1.4;max-width:1150px}
+</style></head><body><div class="wrap">
+<div class="kick in" style="animation-delay:0.20s">Learning &amp; growth</div><h1 class="in" style="animation-delay:0.30s">What we learned</h1>
+<div class="item in" style="animation-delay:1.48s"><div class="n">1</div><div><div class="h">AI can explain safety calls, but must never make them</div>
+<div class="p in" style="animation-delay:5.40s">Bedrock once announced “Go” for an event that was a Stop. We built validators that reject any AI answer that contradicts the rules.</div></div></div>
+<div class="item in" style="animation-delay:14.43s"><div class="n">2</div><div><div class="h">The ground beats the forecast</div><div class="p">A photo from the venue catches fog that weather models miss.</div></div></div>
+<div class="item in" style="animation-delay:17.03s"><div class="n">3</div><div><div class="h">Serverless and event-driven</div><div class="p">13 AWS services, shipped end to end in under three days.</div></div></div>
+</div></body></html>

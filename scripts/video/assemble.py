@@ -10,8 +10,12 @@ SEG = os.environ.get("SEG_DIR", "seg")
 os.makedirs(SEG, exist_ok=True)
 VO = os.environ.get("VO_DIR", "vo")
 dur = {int(k): v for k, v in json.load(open(f"{VO}/durations.json")).items()}
-off = {int(k): v for k, v in json.load(open("raw/offsets.json")).items()}
-LEAD, GAP = 0.25, 0.55
+RAW = os.environ.get("RAW_DIR", "raw")
+off = {int(k): v for k, v in json.load(open(f"{RAW}/offsets.json")).items()}
+LEAD, GAP = float(os.environ.get("LEAD", 0.25)), float(os.environ.get("GAP", 0.55))
+TEMPO = float(os.environ.get("VO_TEMPO", 1.0))
+PHONE = int(os.environ.get("PHONE_SCENE", 8))
+HINDI = int(os.environ.get("HINDI_SCENE", 7))
 
 SSML = json.load(open("vo/ssml.json")) if os.path.exists("vo/ssml.json") else None
 
@@ -33,7 +37,7 @@ polly = boto3.client("polly", region_name="ap-south-1")
 marks = {}
 if os.path.exists(f"{VO}/marks.json"):
     marks = {int(k): v for k, v in json.load(open(f"{VO}/marks.json")).items()}
-for n in ([] if marks else range(1, 10)):
+for n in ([] if marks else sorted(dur)):
     ssml = SSML[str(n)]
     r = polly.synthesize_speech(Text=ssml, TextType="ssml", VoiceId="Kajal", LanguageCode="en-IN", Engine="neural",
                                 OutputFormat="json", SpeechMarkTypes=["sentence"])
@@ -52,30 +56,32 @@ def ts(x):
 # ---- per-scene segments
 srt, t0, idx = [], 0.0, 1
 segs = []
-for n in range(1, 10):
-    T = dur[n] + LEAD + GAP + (0.6 if n == 9 else 0)
-    src = f"raw/s{n}.webm"
+LAST = max(dur)
+for n in sorted(dur):
+    D = dur[n] / TEMPO
+    T = D + LEAD + GAP + (0.6 if n == LAST else 0)
+    src = f"{RAW}/s{n}.webm"
     L = length(src) - off[n]
     f = max(1.0, L / T)
     if f > 2.2:
         f = 2.2
     vf = f"trim=start={off[n]:.3f},setpts=(PTS-STARTPTS)/{f:.4f},tpad=stop_mode=clone:stop_duration={T:.2f},trim=duration={T:.3f},fps=30"
-    if n == 8:  # phone on a dawn background
+    if n == PHONE:  # phone on a dawn background
         vf = (f"{vf},scale=-2:940:flags=lanczos,pad=iw+28:ih+28:14:14:color=0x10132b[ph];"
               f"[2:v]fps=30,trim=duration={T:.3f}[bg];[bg][ph]overlay=(W-w)/2:(H-h)/2")
     else:
         vf = f"{vf},scale=1920:1080:flags=lanczos"
     vf += f",fade=t=in:st=0:d=0.25,fade=t=out:st={T-0.3:.2f}:d=0.3,format=yuv420p"
-    afilter = f"[1:a]adelay={int(LEAD*1000)}|{int(LEAD*1000)},apad,atrim=duration={T:.3f}"
+    afilter = f"[1:a]atempo={TEMPO},adelay={int(LEAD*1000)}|{int(LEAD*1000)},apad,atrim=duration={T:.3f}"
     voice_file = f"{VO}/s{n}.mp3" if os.path.exists(f"{VO}/s{n}.mp3") else f"{VO}/s{n}.wav"
     inputs = ["-i", src, "-i", voice_file]
-    if n == 8:
+    if n == PHONE:
         inputs += ["-loop", "1", "-t", f"{T:.2f}", "-i", "bg.png"]
-    if n == 7 and os.path.exists("vo/hindi.mp3"):
-        nxt = next((m for m in marks[7] if "S.N.S" in m["value"] or "SNS" in m["value"]), None)  # sentence after the pause
-        at = LEAD + (nxt["time"] / 1000 - 2.35 if nxt else 9.0)
+    if n == HINDI and os.path.exists("vo/hindi.mp3"):
+        nxt = next((m for m in marks[n] if any(k in m["value"] for k in ("S.N.S", "SNS", "One tap"))), None)  # sentence after the pause
+        at = LEAD + ((nxt["time"] / 1000) / TEMPO - 2.25 if nxt else 9.0)
         inputs += ["-i", "vo/hindi.mp3"]
-        afilter = (f"[1:a]adelay={int(LEAD*1000)}|{int(LEAD*1000)},apad,atrim=duration={T:.3f}[n];"
+        afilter = (f"[1:a]atempo={TEMPO},adelay={int(LEAD*1000)}|{int(LEAD*1000)},apad,atrim=duration={T:.3f}[n];"
                    f"[2:a]atrim=0:2.2,afade=t=out:st=1.7:d=0.5,volume=0.9,adelay={int(at*1000)}|{int(at*1000)},apad,atrim=duration={T:.3f}[h];"
                    f"[n][h]amix=inputs=2:normalize=0")
     afilter += ",afade=t=out:st={:.2f}:d=0.25,aresample=48000[a]".format(T - 0.25)
@@ -89,9 +95,9 @@ for n in range(1, 10):
         text = clean(m["value"])
         if not text:
             continue
-        st = t0 + LEAD + m["time"] / 1000
-        en = t0 + LEAD + (ms[i + 1]["time"] / 1000 if i + 1 < len(ms) else dur[n]) - 0.05
-        if n == 7 and "Polly" in text:
+        st = t0 + LEAD + m["time"] / 1000 / TEMPO
+        en = t0 + LEAD + (ms[i + 1]["time"] / 1000 / TEMPO if i + 1 < len(ms) else D) - 0.05
+        if n == HINDI and "Polly" in text:
             en = min(en, st + 3.2)
         srt.append(f"{idx}\n{ts(st)} --> {ts(en)}\n{text}\n"); idx += 1
     print(f"scene {n}: target {T:.1f}s, footage {L:.1f}s, speed x{f:.2f}")

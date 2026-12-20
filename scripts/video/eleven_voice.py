@@ -23,7 +23,9 @@ SCENES = {
  8: "Participants just tap the link. No app, no login. They see what to do, add it to their calendar, report fog getting worse, and get an email the moment anything changes.",
  9: "Built on A W S, from start to finish. DawnReady, by Team Snowflake. Know before the starting line.",
 }
-CAPTION_FIX = [("A W S", "AWS"), ("Dynamo D B", "DynamoDB"), ("S three", "S3"), ("S N S", "SNS"), ("A I ", "AI ")]
+if os.environ.get("SCENES_FILE"):
+    SCENES = {int(k): v for k, v in json.load(open(os.environ["SCENES_FILE"], encoding="utf-8")).items()}
+CAPTION_FIX = [("A Q I", "AQI"), ("A W S", "AWS"), ("Dynamo D B", "DynamoDB"), ("S three", "S3"), ("S N S", "SNS"), ("A I ", "AI ")]
 
 
 def req(path, body=None):
@@ -34,14 +36,20 @@ def req(path, body=None):
         return json.loads(resp.read())
 
 
+if os.environ.get("ADD_SHARED"):  # "public_owner_id:voice_id:Name" from the Voice Library
+    owner, vid, nm = os.environ["ADD_SHARED"].split(":", 2)
+    try:
+        req(f"/voices/add/{owner}/{vid}", {"new_name": nm})
+    except urllib.error.HTTPError as e:
+        print("add voice:", e.code, e.read()[:200])
 voices = req("/voices")["voices"]
 v = next((x for x in voices if x["voice_id"] == VOICE or x["name"].lower().startswith(VOICE.lower())), None)
 if not v:
     sys.exit("Voice not found. Available: " + ", ".join(x["name"] for x in voices))
 print("voice:", v["name"], v["voice_id"])
 os.makedirs(OUT, exist_ok=True)
-durations, marks = {}, {}
-for n, text in SCENES.items():
+durations, marks, align = {}, {}, {}
+for n, text in sorted(SCENES.items()):
     body = {"text": text, "model_id": "eleven_multilingual_v2",
             "voice_settings": {"stability": 0.45, "similarity_boost": 0.75, "style": 0.12, "use_speaker_boost": True},
             "previous_text": re.sub(r"<[^>]+>", "", SCENES.get(n - 1, "")),
@@ -60,8 +68,10 @@ for n, text in SCENES.items():
                 cap = cap.replace(a, b)
             sents.append({"time": int(starts[s0] * 1000), "value": cap})
     marks[n] = sents
+    align[n] = {"chars": chars, "starts": starts}
     durations[n] = round(ends[-1] + 0.15, 2)
     print(f"scene {n}: {durations[n]}s, {len(sents)} sentences")
 json.dump(durations, open(f"{OUT}/durations.json", "w"))
 json.dump(marks, open(f"{OUT}/marks.json", "w"))
+json.dump(align, open(f"{OUT}/alignment.json", "w"))
 print("TOTAL", round(sum(durations.values()), 1), "s")
