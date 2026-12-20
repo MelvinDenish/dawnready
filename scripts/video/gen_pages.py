@@ -1,11 +1,15 @@
 import sys, json
 V = sys.argv[1]
-TEMPO, LEAD = 1.05, 0.15
-al = {int(k): v for k, v in json.load(open(f"{V}/v2/vo/alignment.json")).items()}
+import os
+TEMPO, LEAD = float(os.environ.get("TEMPO", 1.05)), 0.15
+al = {int(k): v for k, v in json.load(open(os.environ.get("ALIGN", f"{V}/v2/vo/alignment.json"))).items()}
 def t(scene, phrase, nth=0):
-    text = "".join(al[scene]["chars"]); i = -1
-    for _ in range(nth + 1):
-        i = text.find(phrase, i + 1)
+    text = "".join(al[scene]["chars"]).lower(); i = -1
+    for cand in (phrase.lower(), phrase.lower().replace(" ", "")):
+        i = -1
+        for _ in range(nth + 1):
+            i = text.find(cand, i + 1)
+        if i >= 0: break
     if i < 0: raise SystemExit(f"missing '{phrase}' in scene {scene}")
     return round(LEAD + al[scene]["starts"][i] / TEMPO, 2)
 T = {"users": 0.6, "front": t(7, "React"), "api": t(7, "Amazon API"), "cog": t(7, "Cognito"), "lam": t(7, "four Python"),
@@ -89,7 +93,7 @@ svg{{position:absolute;left:0;top:0}}
 <div class="lgroup in" style="{dl(T['lam'])}"><div class="cap">AWS Lambda · Python</div></div>
 {nodes}{chips}{pulses}
 </body></html>"""
-open(f"{V}/v2/arch.html", "w", encoding="utf-8").write(arch)
+open(os.environ.get("OUT_ARCH", f"{V}/v2/arch.html"), "w", encoding="utf-8").write(arch)
 U = {"i1": t(10, "First"), "i1b": t(10, "Bedrock once"), "i2": t(10, "Second"), "i3": t(10, "Third"), "i4": t(10, "And finally")}
 items = [("i1", "AI explains. Rules decide.", "i1b", "Bedrock once announced “Go” for an event that was a Stop. Now every model answer passes validators that reject contradictions."),
          ("i2", "The ground beats the forecast", "i2", "A photo from the venue catches fog that weather models miss."),
@@ -112,5 +116,5 @@ learn = f"""<!doctype html><html><head><meta charset="utf-8">{FONT}<style>{BASE}
 <div class="grid">{cards}</div>
 <div class="next in" style="{dl(U['i4'] + 2.2)}"><span>What's next</span> Route-level checks for marathons · official CPCB station data · WhatsApp Business alerts</div>
 </div></body></html>"""
-open(f"{V}/v2/learn.html", "w", encoding="utf-8").write(learn)
+open(os.environ.get("OUT_LEARN", f"{V}/v2/learn.html"), "w", encoding="utf-8").write(learn)
 print("written", T["end"])
