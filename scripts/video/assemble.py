@@ -67,7 +67,8 @@ for n in range(1, 10):
         vf = f"{vf},scale=1920:1080:flags=lanczos"
     vf += f",fade=t=in:st=0:d=0.25,fade=t=out:st={T-0.3:.2f}:d=0.3,format=yuv420p"
     afilter = f"[1:a]adelay={int(LEAD*1000)}|{int(LEAD*1000)},apad,atrim=duration={T:.3f}"
-    inputs = ["-i", src, "-i", f"{VO}/s{n}.mp3"]
+    voice_file = f"{VO}/s{n}.mp3" if os.path.exists(f"{VO}/s{n}.mp3") else f"{VO}/s{n}.wav"
+    inputs = ["-i", src, "-i", voice_file]
     if n == 8:
         inputs += ["-loop", "1", "-t", f"{T:.2f}", "-i", "bg.png"]
     if n == 7 and os.path.exists("vo/hindi.mp3"):
